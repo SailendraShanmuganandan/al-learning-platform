@@ -1,5 +1,7 @@
 import { apiFetch } from './authApi';
 
+const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || '';
+
 export interface MyVideoSummary {
   productId: number;
   slug: string;
@@ -85,7 +87,7 @@ export const videoApi = {
    */
   async downloadVideoNotesPdf(productId: number, fallbackFilename = 'lecture_notes.pdf'): Promise<void> {
     const token = sessionStorage.getItem('al_session_token');
-    const res = await fetch(`/api/my/videos/${productId}/notes-pdf`, {
+    const res = await fetch(`${API_BASE_URL}/api/my/videos/${productId}/notes-pdf`, {
       method: 'GET',
       headers: token ? { Authorization: `Bearer ${token}` } : {},
     });

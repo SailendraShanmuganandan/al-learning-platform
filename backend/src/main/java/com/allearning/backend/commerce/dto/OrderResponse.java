@@ -46,7 +46,11 @@ public record OrderResponse(
         @JsonProperty("latest_payment_status")
         String latestPaymentStatus,
         @JsonProperty("tracking_note")
-        String trackingNote
+        String trackingNote,
+        @JsonProperty("courier_name")
+        String courierName,
+        @JsonProperty("tracking_number")
+        String trackingNumber
 ) {
     public OrderResponse(Long orderId, Long userId, PaymentStatus paymentStatus,
                          FulfillmentStatus fulfillmentStatus, BigDecimal subtotal,
@@ -57,7 +61,7 @@ public record OrderResponse(
                          List<OrderItemResponse> items) {
         this(orderId, userId, paymentStatus, fulfillmentStatus, subtotal, deliveryFee, totalAmount,
                 expiresAt, createdAt, updatedAt, shipRecipientName, shipPhone, shipAddressLine1,
-                shipAddressLine2, shipCity, shipDistrict, shipPostalCode, items, null, null);
+                shipAddressLine2, shipCity, shipDistrict, shipPostalCode, items, null, null, null, null);
     }
 
     @JsonProperty("latestPaymentStatus")
@@ -148,5 +152,15 @@ public record OrderResponse(
     @JsonProperty("trackingNote")
     public String getTrackingNoteCamel() {
         return trackingNote;
+    }
+
+    @JsonProperty("courierName")
+    public String getCourierNameCamel() {
+        return courierName;
+    }
+
+    @JsonProperty("trackingNumber")
+    public String getTrackingNumberCamel() {
+        return trackingNumber;
     }
 }

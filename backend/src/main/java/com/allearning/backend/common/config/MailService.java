@@ -16,15 +16,18 @@ public class MailService {
     private final JavaMailSender mailSender;
     private final String mailHost;
     private final String frontendUrl;
+    private final String fromAddress;
 
     public MailService(
             @Autowired(required = false) JavaMailSender mailSender,
             @Value("${spring.mail.host:}") String mailHost,
-            @Value("${app.frontend.url:http://localhost:5173}") String frontendUrl
+            @Value("${app.frontend.url:http://localhost:5173}") String frontendUrl,
+            @Value("${spring.mail.from:noreply@allearning.com}") String fromAddress
     ) {
         this.mailSender = mailSender;
         this.mailHost = mailHost;
         this.frontendUrl = frontendUrl;
+        this.fromAddress = (fromAddress != null && !fromAddress.isBlank()) ? fromAddress : "noreply@allearning.com";
     }
 
     /**
@@ -78,6 +81,7 @@ public class MailService {
 
         try {
             SimpleMailMessage message = new SimpleMailMessage();
+            message.setFrom(fromAddress);
             message.setTo(toEmail);
             message.setSubject("Verify your AL Learning Platform account");
             message.setText("Welcome to AL Learning Platform!\n\n"
@@ -114,6 +118,7 @@ public class MailService {
 
         try {
             SimpleMailMessage message = new SimpleMailMessage();
+            message.setFrom(fromAddress);
             message.setTo(toEmail);
             message.setSubject("Reset your AL Learning Platform password");
             message.setText("You requested a password reset for your AL Learning Platform account.\n\n"

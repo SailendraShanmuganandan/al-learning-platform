@@ -1,5 +1,6 @@
 package com.allearning.backend.communication.controller;
 
+import com.allearning.backend.common.util.ClientIpHelper;
 import com.allearning.backend.communication.dto.ContactMessageRequest;
 import com.allearning.backend.communication.dto.ContactSuccessResponse;
 import com.allearning.backend.communication.service.ContactMessageService;
@@ -16,9 +17,11 @@ import org.springframework.web.bind.annotation.RestController;
 public class ContactController {
 
     private final ContactMessageService contactMessageService;
+    private final ClientIpHelper clientIpHelper;
 
-    public ContactController(ContactMessageService contactMessageService) {
+    public ContactController(ContactMessageService contactMessageService, ClientIpHelper clientIpHelper) {
         this.contactMessageService = contactMessageService;
+        this.clientIpHelper = clientIpHelper;
     }
 
     /**
@@ -31,18 +34,8 @@ public class ContactController {
             @RequestBody ContactMessageRequest request,
             HttpServletRequest httpRequest
     ) {
-        String clientIp = extractClientIp(httpRequest);
+        String clientIp = clientIpHelper.extractClientIp(httpRequest);
         ContactSuccessResponse response = contactMessageService.submitContact(request, clientIp);
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
-    }
-
-    private String extractClientIp(HttpServletRequest request) {
-        // Code comment: Inspect X-Forwarded-For if behind a reverse proxy.
-        // Must be revisited for multi-instance deployments and trusted proxy configurations.
-        String xForwardedFor = request.getHeader("X-Forwarded-For");
-        if (xForwardedFor != null && !xForwardedFor.isBlank()) {
-            return xForwardedFor.split(",")[0].trim();
-        }
-        return request.getRemoteAddr();
     }
 }

@@ -34,6 +34,8 @@ export interface Order {
   items: OrderItem[];
   latestPaymentStatus?: string | null;
   trackingNote?: string | null;
+  courierName?: string | null;
+  trackingNumber?: string | null;
 }
 
 export interface PaymentCreateResponse {
@@ -87,6 +89,8 @@ export function normalizeOrder(raw: any): Order {
     })),
     latestPaymentStatus: raw.latestPaymentStatus ?? raw.latest_payment_status ?? null,
     trackingNote: raw.trackingNote ?? raw.tracking_note ?? null,
+    courierName: raw.courierName ?? raw.courier_name ?? null,
+    trackingNumber: raw.trackingNumber ?? raw.tracking_number ?? null,
   };
 }
 

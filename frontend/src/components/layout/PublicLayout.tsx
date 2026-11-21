@@ -206,17 +206,27 @@ export default function PublicLayout() {
             </p>
           </div>
 
-          <div className="flex flex-wrap justify-center gap-6 font-medium">
-            <Link to="/subjects" className="hover:text-foreground transition">Subjects</Link>
-            <Link to="/products" className="hover:text-foreground transition">Notes &amp; Videos</Link>
-            <Link to="/classes" className="hover:text-foreground transition">Classes</Link>
-            <Link to="/announcements" className="hover:text-foreground transition">Announcements</Link>
-            <Link to="/about" className="hover:text-foreground transition">About</Link>
-            <Link to="/contact" className="hover:text-foreground transition">Contact</Link>
-          </div>
-
-          <div>
-            <p>&copy; {new Date().getFullYear()} AL Learning Platform. All rights reserved.</p>
+          <div className="flex flex-col items-center md:items-end gap-3">
+            <div className="flex flex-wrap justify-center gap-5 font-medium">
+              <Link to="/subjects" className="hover:text-foreground transition">Subjects</Link>
+              <Link to="/products" className="hover:text-foreground transition">Notes &amp; Videos</Link>
+              <Link to="/classes" className="hover:text-foreground transition">Classes</Link>
+              <Link to="/announcements" className="hover:text-foreground transition">Announcements</Link>
+              <Link to="/about" className="hover:text-foreground transition">About</Link>
+              <Link to="/contact" className="hover:text-foreground transition">Contact</Link>
+            </div>
+            <div className="flex flex-wrap justify-center gap-4 text-[11px] text-muted-foreground/80">
+              <Link to="/terms" className="hover:text-foreground transition">Terms of Service</Link>
+              <span>•</span>
+              <Link to="/privacy" className="hover:text-foreground transition">Privacy Policy</Link>
+              <span>•</span>
+              <Link to="/returns" className="hover:text-foreground transition">Returns</Link>
+              <span>•</span>
+              <Link to="/delivery" className="hover:text-foreground transition">Delivery</Link>
+            </div>
+            <div>
+              <p>&copy; {new Date().getFullYear()} AL Learning Platform. All rights reserved.</p>
+            </div>
           </div>
         </div>
       </footer>

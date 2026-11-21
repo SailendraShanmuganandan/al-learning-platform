@@ -4,7 +4,7 @@ import { useAuth } from '../../contexts/AuthContext';
 import { getNeedsReviewCount } from '../../api/adminCommerceApi';
 import { getPendingClassRegistrationsCount } from '../../api/classApi';
 import { getUnreadContactMessagesCount } from '../../api/communicationApi';
-import { getAdminQuestionReports } from '../learning-admin/api';
+import { getAdminQuestionReports, getAllAdminQuestions } from '../learning-admin/api';
 import { ADMIN_NAV_CONFIG } from '../../components/layout/adminNav';
 import {
   Shield,
@@ -19,6 +19,7 @@ import {
   GraduationCap,
   MessageSquare,
   Flag,
+  CheckSquare,
 } from 'lucide-react';
 
 export default function AdminLayout() {
@@ -43,6 +44,7 @@ export default function AdminLayout() {
   const [pendingRegistrationsCount, setPendingRegistrationsCount] = useState<number>(0);
   const [unreadMessagesCount, setUnreadMessagesCount] = useState<number>(0);
   const [openReportsCount, setOpenReportsCount] = useState<number>(0);
+  const [pendingQuestionsCount, setPendingQuestionsCount] = useState<number>(0);
 
   useEffect(() => {
     loadCounts();
@@ -71,16 +73,18 @@ export default function AdminLayout() {
 
   async function loadCounts() {
     try {
-      const [revCount, regCount, unreadCount, reportsRes] = await Promise.all([
+      const [revCount, regCount, unreadCount, reportsRes, pendingQRes] = await Promise.all([
         getNeedsReviewCount().catch(() => 0),
         getPendingClassRegistrationsCount().catch(() => 0),
         getUnreadContactMessagesCount().catch(() => 0),
         getAdminQuestionReports({ status: 'OPEN', size: 1 }).catch(() => null),
+        getAllAdminQuestions({ status: 'PENDING', size: 1 }).catch(() => null),
       ]);
       setReviewCount(revCount);
       setPendingRegistrationsCount(regCount);
       setUnreadMessagesCount(unreadCount);
       setOpenReportsCount(reportsRes?.totalElements ?? 0);
+      setPendingQuestionsCount(pendingQRes?.totalElements ?? 0);
     } catch {
       // Ignore count fetch errors
     }
@@ -103,7 +107,7 @@ export default function AdminLayout() {
     navigate('/login', { replace: true });
   }
 
-  const totalPending = reviewCount + pendingRegistrationsCount + unreadMessagesCount + openReportsCount;
+  const totalPending = reviewCount + pendingRegistrationsCount + unreadMessagesCount + openReportsCount + pendingQuestionsCount;
 
   // Resolve current page title from adminNav
   let currentTitle = 'Admin Console';
@@ -251,6 +255,22 @@ export default function AdminLayout() {
                       openReportsCount > 0 ? 'bg-red-500/10 text-red-600 dark:text-red-400' : 'text-muted-foreground'
                     }`}>
                       {openReportsCount}
+                    </span>
+                  </Link>
+
+                  <Link
+                    to="/admin/question-review?status=PENDING"
+                    onClick={() => setBellOpen(false)}
+                    className="flex items-center justify-between p-2 rounded-lg hover:bg-muted transition text-foreground"
+                  >
+                    <div className="flex items-center gap-2">
+                      <CheckSquare size={14} className="text-purple-500" />
+                      <span>Questions awaiting review</span>
+                    </div>
+                    <span className={`px-2 py-0.5 rounded-full text-[11px] font-semibold ${
+                      pendingQuestionsCount > 0 ? 'bg-purple-500/10 text-purple-600 dark:text-purple-400' : 'text-muted-foreground'
+                    }`}>
+                      {pendingQuestionsCount}
                     </span>
                   </Link>
                 </div>

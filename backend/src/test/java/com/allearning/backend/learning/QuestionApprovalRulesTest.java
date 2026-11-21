@@ -33,10 +33,11 @@ class QuestionApprovalRulesTest {
                 mock(QuestionRepository.class), mock(QuestionOptionRepository.class), topics,
                 mock(QuizRepository.class), mock(QuizAnswerRepository.class),
                 mock(DiagnosticAssessmentAnswerRepository.class), mock(QuestionReportRepository.class),
-                mock(ChapterDocumentRepository.class), mock(QuizService.class),
+                mock(ChapterDocumentRepository.class), mock(AiExplanationCacheRepository.class), mock(QuizService.class),
                 mock(ChapterValidationService.class), mock(SubjectLookupService.class),
                 mock(LearningUserLookupService.class),
-                mock(ApplicationEventPublisher.class), new com.allearning.backend.learning.config.LearningProperties());
+                mock(ApplicationEventPublisher.class), new com.allearning.backend.learning.config.LearningProperties(),
+                mock(com.allearning.backend.ai.service.AiService.class));
     }
 
     private Question validQuestion() {

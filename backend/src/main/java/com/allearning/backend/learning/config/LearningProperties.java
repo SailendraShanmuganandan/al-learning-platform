@@ -27,8 +27,8 @@ public class LearningProperties {
     private int trendMinAnswers = 20;
     private int trendDeltaPoints = 10;
     private int reportThreshold = 3;
-    private int lowCorrectRateMinAnswers = 20;
-    private int lowCorrectRatePercent = 20;
+    private int lowCorrectRateMinAnswers = 10;
+    private int lowCorrectRatePercent = 40;
     private int difficultyEasyPercent = 30;
     private int difficultyMediumPercent = 50;
     private int difficultyHardPercent = 20;

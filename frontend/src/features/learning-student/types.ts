@@ -154,6 +154,7 @@ export interface MistakeItemResponse {
   status: 'ACTIVE' | 'MASTERED';
   lastPracticedAt: string | null;
   practiceable: boolean;
+  explanation?: string | null;
 }
 
 export interface MistakePracticeRequest {
@@ -365,4 +366,36 @@ export interface QuestionReportResponse {
   reportId: number;
   status: QuestionReportStatus;
 }
+
+export interface MistakeExplanationResponse {
+  explanation: string;
+  cached: boolean;
+  topic?: { id: number; name: string } | null;
+  chapter?: { id: number; name: string } | null;
+  aiGenerated: boolean;
+}
+
+export interface StudyAdviceItem {
+  key: string;
+  type: string;
+  title: string;
+  reason: string;
+  target?: {
+    kind?: string;
+    chapterId?: number;
+    chapterName?: string;
+    subjectId?: number;
+    quizId?: number;
+    productId?: number;
+    slug?: string;
+    productType?: string;
+  } | null;
+}
+
+export interface StudyAdviceResponse {
+  adviceText: string;
+  recommendedItems: StudyAdviceItem[];
+  generatedAt: string;
+}
+
 

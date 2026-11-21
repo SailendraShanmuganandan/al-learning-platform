@@ -488,14 +488,33 @@ export default function OrderDetailPage() {
               </div>
             </div>
 
-            {/* Tracking Note */}
-            {order.trackingNote && (
-              <div className="rounded-xl border border-primary/20 bg-primary/5 p-4 text-xs space-y-1 mt-3">
+            {/* Tracking Information */}
+            {(order.courierName || order.trackingNumber || order.trackingNote) && (
+              <div className="rounded-xl border border-primary/20 bg-primary/5 p-4 text-xs space-y-2 mt-3">
                 <div className="font-semibold text-primary flex items-center gap-1.5">
                   <Package size={14} />
-                  <span>Courier Tracking Reference</span>
+                  <span>Courier Tracking Information</span>
                 </div>
-                <p className="text-foreground font-mono text-sm font-semibold">{order.trackingNote}</p>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                  {order.courierName && (
+                    <div>
+                      <span className="text-[10px] uppercase font-bold text-muted-foreground block">Courier Partner</span>
+                      <span className="text-foreground font-semibold text-sm">{order.courierName}</span>
+                    </div>
+                  )}
+                  {order.trackingNumber && (
+                    <div>
+                      <span className="text-[10px] uppercase font-bold text-muted-foreground block">Tracking Number</span>
+                      <span className="text-foreground font-mono font-bold text-sm">{order.trackingNumber}</span>
+                    </div>
+                  )}
+                </div>
+                {order.trackingNote && order.trackingNote !== order.trackingNumber && (
+                  <div className="pt-1 border-t border-primary/10">
+                    <span className="text-[10px] uppercase font-bold text-muted-foreground block">Dispatch Note</span>
+                    <p className="text-muted-foreground text-xs mt-0.5">{order.trackingNote}</p>
+                  </div>
+                )}
               </div>
             )}
           </div>

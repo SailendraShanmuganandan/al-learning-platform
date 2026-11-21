@@ -1,7 +1,9 @@
 package com.allearning.backend.auth;
 
+import jakarta.validation.constraints.AssertTrue;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
@@ -40,6 +42,24 @@ public record RegisterRequest(
                 regexp = "^\\+[1-9]\\d{6,14}$|^$",
                 message = "Phone must be in E.164 format (e.g. +911234567890) or left blank"
         )
-        String phone
+        String phone,
+
+        /**
+         * Mandatory terms of service and privacy policy acceptance.
+         */
+        @NotNull(message = "You must accept the terms of service")
+        @AssertTrue(message = "You must accept the terms of service")
+        Boolean acceptTerms,
+
+        /**
+         * Version of the terms accepted (defaults to 1.0).
+         */
+        String termsVersion
 ) {
+    /**
+     * Backward-compatible convenience constructor for tests or callers omitting terms fields.
+     */
+    public RegisterRequest(String fullName, String email, String password, String phone) {
+        this(fullName, email, password, phone, true, "1.0");
+    }
 }

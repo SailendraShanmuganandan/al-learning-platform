@@ -39,6 +39,22 @@ public interface DiagnosticAssessmentAnswerRepository extends JpaRepository<Diag
     List<Object[]> findLastAnsweredTimesForUser(@Param("userId") Long userId, @Param("questionIds") Collection<Long> questionIds);
 
     @Query("""
+        SELECT COUNT(daa) > 0
+        FROM DiagnosticAssessmentAnswer daa
+        JOIN DiagnosticAssessment da ON daa.assessmentId = da.assessmentId
+        WHERE da.userId = :userId
+          AND (da.status = com.allearning.backend.learning.entity.AssessmentStatus.COMPLETED OR da.completedAt IS NOT NULL)
+          AND daa.questionId = :questionId
+          AND daa.selectedOptionId = :selectedOptionId
+          AND daa.isCorrect = false
+    """)
+    boolean hasIncorrectAnswerForUserAndOption(
+            @Param("userId") Long userId,
+            @Param("questionId") Long questionId,
+            @Param("selectedOptionId") Long selectedOptionId
+    );
+
+    @Query("""
         SELECT new com.allearning.backend.learning.dto.QuestionAnswerStats(
             daa.questionId,
             COUNT(daa.answerId),

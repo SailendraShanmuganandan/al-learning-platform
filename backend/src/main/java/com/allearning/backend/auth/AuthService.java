@@ -79,6 +79,10 @@ public class AuthService {
                 UserRole.STUDENT,      // registration can never produce an ADMIN
                 AccountStatus.ACTIVE
         );
+        user.setTermsAcceptedAt(OffsetDateTime.now());
+        user.setTermsVersion(request.termsVersion() != null && !request.termsVersion().isBlank()
+                ? request.termsVersion().trim()
+                : "1.0");
 
         User saved = userRepository.save(user);
 

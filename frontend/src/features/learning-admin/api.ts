@@ -15,6 +15,8 @@ import type {
   QuestionStatusUpdateRequest,
   BulkStatusRequest,
   BulkStatusResponse,
+  BulkApproveResponse,
+  BulkArchiveResponse,
   QuestionReportAdminResponse,
   QuestionReportStatusUpdateRequest,
   AdminLearningOverviewResponse,
@@ -114,6 +116,7 @@ export interface QuestionFilterParams {
   sourceDocumentRemoved?: boolean | null;
   sourceDocumentId?: number | null;
   generationJobId?: number | null;
+  missingExplanation?: boolean | null;
   page?: number;
   size?: number;
 }
@@ -154,10 +157,67 @@ export async function updateAdminQuestionStatus(id: number, payload: QuestionSta
   });
 }
 
+export async function approveAdminQuestion(id: number): Promise<QuestionDetailResponse> {
+  return apiFetch<QuestionDetailResponse>(`/api/admin/questions/${id}/approve`, {
+    method: 'POST',
+  });
+}
+
+export async function archiveAdminQuestion(id: number): Promise<QuestionDetailResponse> {
+  return apiFetch<QuestionDetailResponse>(`/api/admin/questions/${id}/archive`, {
+    method: 'POST',
+  });
+}
+
+export async function restoreAdminQuestion(id: number): Promise<QuestionDetailResponse> {
+  return apiFetch<QuestionDetailResponse>(`/api/admin/questions/${id}/restore`, {
+    method: 'POST',
+  });
+}
+
+export async function patchAdminQuestion(id: number, payload: { topicId?: number | null; difficulty?: QuestionDifficulty }): Promise<QuestionDetailResponse> {
+  return apiFetch<QuestionDetailResponse>(`/api/admin/questions/${id}`, {
+    method: 'PATCH',
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function bulkApproveQuestions(ids: number[]): Promise<BulkApproveResponse> {
+  return apiFetch<BulkApproveResponse>('/api/admin/questions/bulk-approve', {
+    method: 'POST',
+    body: JSON.stringify({ ids }),
+  });
+}
+
+export async function bulkArchiveQuestions(ids: number[]): Promise<BulkArchiveResponse> {
+  return apiFetch<BulkArchiveResponse>('/api/admin/questions/bulk-archive', {
+    method: 'POST',
+    body: JSON.stringify({ ids }),
+  });
+}
+
 export async function bulkUpdateQuestionStatus(payload: BulkStatusRequest): Promise<BulkStatusResponse> {
   return apiFetch<BulkStatusResponse>('/api/admin/questions/bulk-status', {
     method: 'POST',
     body: JSON.stringify(payload),
+  });
+}
+
+export interface BulkExplanationResponse {
+  updated: number[];
+  skipped: { id: number; reason: string }[];
+}
+
+export async function generateQuestionExplanation(id: number): Promise<{ suggestion: string }> {
+  return apiFetch<{ suggestion: string }>(`/api/admin/questions/${id}/generate-explanation`, {
+    method: 'POST',
+  });
+}
+
+export async function bulkGenerateExplanations(ids: number[]): Promise<BulkExplanationResponse> {
+  return apiFetch<BulkExplanationResponse>('/api/admin/questions/bulk-generate-explanations', {
+    method: 'POST',
+    body: JSON.stringify({ ids }),
   });
 }
 

@@ -352,8 +352,17 @@ export default function StudentLearningOverviewPage() {
 
       {/* Advice slot (renders nothing when advice is null as specified) */}
       {data.advice && (
-        <div className="rounded-2xl border border-primary/20 bg-primary/5 p-4 text-xs text-muted-foreground">
-          {data.advice}
+        <div className="rounded-3xl border border-primary/25 bg-primary/5 p-6 space-y-2 shadow-2xs">
+          <div className="flex items-center gap-2">
+            <Sparkles size={16} className="text-primary" />
+            <h3 className="text-sm font-bold text-foreground">AI Study Advice</h3>
+            <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-primary/10 text-primary">
+              Personalized
+            </span>
+          </div>
+          <p className="text-xs text-muted-foreground leading-relaxed whitespace-pre-line">
+            {data.advice}
+          </p>
         </div>
       )}
     </div>

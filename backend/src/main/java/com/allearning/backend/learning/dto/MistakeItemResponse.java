@@ -14,6 +14,7 @@ public record MistakeItemResponse(
         String topicName,
         MistakeStatus status,
         int correctStreak,
-        OffsetDateTime lastAnsweredAt
+        OffsetDateTime lastAnsweredAt,
+        String explanation
 ) {}
 

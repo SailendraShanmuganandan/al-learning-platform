@@ -20,6 +20,8 @@ public interface ChapterTopicRepository extends JpaRepository<ChapterTopic, Long
 
     Optional<ChapterTopic> findByTopicIdAndChapterId(Long topicId, Long chapterId);
 
+    Optional<ChapterTopic> findFirstByChapterIdAndNameIgnoreCase(Long chapterId, String name);
+
     @Query("SELECT COUNT(t) > 0 FROM ChapterTopic t WHERE t.chapterId = :chapterId AND lower(t.name) = lower(:name)")
     boolean existsByChapterIdAndNameIgnoreCase(@Param("chapterId") Long chapterId, @Param("name") String name);
 

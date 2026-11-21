@@ -200,6 +200,8 @@ public class AdminOrderServiceImpl implements AdminOrderService {
                 order.getPaymentStatus(),
                 order.getFulfillmentStatus(),
                 order.getTrackingNote(),
+                order.getCourierName(),
+                order.getTrackingNumber(),
                 order.getExpiresAt(),
                 order.getCreatedAt(),
                 order.getShipRecipientName(),
@@ -250,13 +252,22 @@ public class AdminOrderServiceImpl implements AdminOrderService {
                     ". Next allowed step: " + (allowed != null ? allowed.name() : "none (already DELIVERED)."));
         }
 
-        // trackingNote only accepted when moving to SHIPPED
-        if (request.trackingNote() != null && !request.trackingNote().isBlank()) {
-            if (targetStatus != FulfillmentStatus.SHIPPED) {
-                throw new OrderException(HttpStatus.BAD_REQUEST, "TRACKING_NOTE_NOT_ALLOWED",
-                        "trackingNote is only accepted when moving to SHIPPED.");
+        // trackingNote / courier fields only accepted when moving to SHIPPED
+        if (targetStatus == FulfillmentStatus.SHIPPED) {
+            if (request.trackingNote() != null && !request.trackingNote().isBlank()) {
+                order.setTrackingNote(request.trackingNote().trim());
             }
-            order.setTrackingNote(request.trackingNote().trim());
+            if (request.courierName() != null && !request.courierName().isBlank()) {
+                order.setCourierName(request.courierName().trim());
+            }
+            if (request.trackingNumber() != null && !request.trackingNumber().isBlank()) {
+                order.setTrackingNumber(request.trackingNumber().trim());
+            }
+        } else {
+            if (request.trackingNote() != null && !request.trackingNote().isBlank()) {
+                throw new OrderException(HttpStatus.BAD_REQUEST, "TRACKING_NOTE_NOT_ALLOWED",
+                        "trackingNote/courierName/trackingNumber are only accepted when moving to SHIPPED.");
+            }
         }
 
         order.setFulfillmentStatus(targetStatus);

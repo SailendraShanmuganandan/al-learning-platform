@@ -251,6 +251,23 @@ public class GlobalExceptionHandler {
                 .body(errorBody(status, status.getReasonPhrase(), ex.getReason() != null ? ex.getReason() : ex.getMessage()));
     }
 
+    // --- AI Integration Exceptions (503) ---
+
+    @ExceptionHandler(com.allearning.backend.ai.exception.AiUnavailableException.class)
+    public ResponseEntity<Map<String, Object>> handleAiUnavailable(
+            com.allearning.backend.ai.exception.AiUnavailableException ex) {
+
+        Map<String, Object> body = errorBody(
+                HttpStatus.SERVICE_UNAVAILABLE,
+                ex.getErrorCode(),
+                ex.getMessage()
+        );
+        body.put("code", ex.getErrorCode());
+        return ResponseEntity
+                .status(HttpStatus.SERVICE_UNAVAILABLE)
+                .body(body);
+    }
+
     private static final org.slf4j.Logger log = org.slf4j.LoggerFactory.getLogger(GlobalExceptionHandler.class);
 
     // --- Generic fallback (500) ---

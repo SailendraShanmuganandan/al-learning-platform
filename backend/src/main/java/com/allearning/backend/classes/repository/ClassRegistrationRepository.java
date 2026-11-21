@@ -39,6 +39,8 @@ public interface ClassRegistrationRepository extends JpaRepository<ClassRegistra
 
     long countByStatus(RegistrationStatus status);
 
+    long countByUserId(Long userId);
+
     interface ClassRegistrationCountView {
         Long getClassId();
         RegistrationStatus getStatus();

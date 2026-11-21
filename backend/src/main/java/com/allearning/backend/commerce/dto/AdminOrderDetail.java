@@ -33,6 +33,12 @@ public record AdminOrderDetail(
         @JsonProperty("tracking_note")
         @JsonInclude(JsonInclude.Include.NON_NULL)
         String trackingNote,
+        @JsonProperty("courier_name")
+        @JsonInclude(JsonInclude.Include.NON_NULL)
+        String courierName,
+        @JsonProperty("tracking_number")
+        @JsonInclude(JsonInclude.Include.NON_NULL)
+        String trackingNumber,
         @JsonProperty("expires_at")
         OffsetDateTime expiresAt,
         @JsonProperty("created_at")
@@ -70,6 +76,8 @@ public record AdminOrderDetail(
     @JsonProperty("paymentStatus") public PaymentStatus getPaymentStatusCamel() { return paymentStatus; }
     @JsonProperty("fulfillmentStatus") public FulfillmentStatus getFulfillmentStatusCamel() { return fulfillmentStatus; }
     @JsonProperty("trackingNote") public String getTrackingNoteCamel() { return trackingNote; }
+    @JsonProperty("courierName") public String getCourierNameCamel() { return courierName; }
+    @JsonProperty("trackingNumber") public String getTrackingNumberCamel() { return trackingNumber; }
     @JsonProperty("expiresAt") public OffsetDateTime getExpiresAtCamel() { return expiresAt; }
     @JsonProperty("createdAt") public OffsetDateTime getCreatedAtCamel() { return createdAt; }
     @JsonProperty("shipRecipientName") public String getShipRecipientNameCamel() { return shipRecipientName; }

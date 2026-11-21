@@ -35,11 +35,14 @@ class ProductServiceTest {
     @Mock
     private com.allearning.backend.integration.video.VideoPlaybackProvider videoPlaybackProvider;
 
+    @Mock
+    private VideoAttachmentStorageService videoAttachmentStorageService;
+
     private ProductService productService;
 
     @BeforeEach
     void setUp() {
-        productService = new ProductService(productRepository, noteRepository, chapterValidationService, videoPlaybackProvider);
+        productService = new ProductService(productRepository, noteRepository, chapterValidationService, videoPlaybackProvider, videoAttachmentStorageService);
     }
 
     @Test

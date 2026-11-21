@@ -68,6 +68,12 @@ public class Order {
     @Column(name = "tracking_note", length = 500)
     private String trackingNote;
 
+    @Column(name = "courier_name", length = 100)
+    private String courierName;
+
+    @Column(name = "tracking_number", length = 100)
+    private String trackingNumber;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private OffsetDateTime createdAt;
 
@@ -236,6 +242,22 @@ public class Order {
 
     public void setTrackingNote(String trackingNote) {
         this.trackingNote = trackingNote;
+    }
+
+    public String getCourierName() {
+        return courierName;
+    }
+
+    public void setCourierName(String courierName) {
+        this.courierName = courierName;
+    }
+
+    public String getTrackingNumber() {
+        return trackingNumber;
+    }
+
+    public void setTrackingNumber(String trackingNumber) {
+        this.trackingNumber = trackingNumber;
     }
 
     public List<OrderItem> getItems() {

@@ -1,6 +1,12 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import type { QuizAttemptResponse, DiagnosticAssessmentResponse, QuizAttemptQuestionDto } from '../types';
+import type {
+  QuizAttemptResponse,
+  DiagnosticAssessmentResponse,
+  QuizAttemptQuestionDto,
+  MistakeExplanationResponse,
+} from '../types';
+import { getMistakeExplanation, getAiStatus } from '../api';
 import { ScoreRing } from './ScoreRing';
 import { QuestionReportDialog } from './QuestionReportDialog';
 import {
@@ -11,15 +17,95 @@ import {
   Filter,
   Layers,
   Sparkles,
+  Loader2,
 } from 'lucide-react';
 
 /**
- * Extension slot for future AI-powered "Explain my mistake" feature.
- * Renders null for now as per phase specification.
+ * AI-powered "Explain my mistake" feature (FR-ANA-05, FR-ANA-06).
  */
-export function ExplainMyMistakeSlot({ questionId }: { questionId: number }) {
-  void questionId;
-  return null;
+export function ExplainMyMistakeSlot({
+  questionId,
+  selectedOptionId,
+}: {
+  questionId: number;
+  selectedOptionId?: number | null;
+}) {
+  const [loading, setLoading] = useState(false);
+  const [data, setData] = useState<MistakeExplanationResponse | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  if (!selectedOptionId) {
+    return null;
+  }
+
+  const handleExplain = async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const res = await getMistakeExplanation(questionId, selectedOptionId);
+      setData(res);
+    } catch (err: unknown) {
+      const e = err as { status?: number; error?: string; message?: string };
+      if (e?.status === 429) {
+        setError(e.message || 'Daily AI rate limit reached. Please check back later.');
+      } else if (e?.status === 503 || e?.error === 'AI_UNAVAILABLE') {
+        setError('AI explanation service is temporarily unavailable. Please refer to the correct answer and standard explanation above.');
+      } else if (e?.error === 'EMAIL_NOT_VERIFIED') {
+        setError('Please verify your email address to use AI mistake explanations.');
+      } else {
+        setError(e?.message || 'Could not generate explanation. Please try again.');
+      }
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  if (data) {
+    return (
+      <div className="rounded-2xl border border-primary/30 bg-primary/5 p-4 text-xs space-y-2 mt-2">
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-1.5 font-bold text-primary">
+            <Sparkles size={14} className="text-primary animate-pulse" />
+            <span>AI Mistake Explanation</span>
+          </div>
+          <span className="text-[10px] px-2 py-0.5 rounded-full bg-primary/10 text-primary font-semibold">
+            {data.cached ? 'Instant (Cached)' : 'AI Generated'}
+          </span>
+        </div>
+        <p className="text-muted-foreground leading-relaxed whitespace-pre-line">
+          {data.explanation}
+        </p>
+      </div>
+    );
+  }
+
+  return (
+    <div className="pt-2">
+      {error && (
+        <div className="p-3 mb-2 rounded-xl border border-destructive/30 bg-destructive/10 text-xs text-destructive">
+          {error}
+        </div>
+      )}
+      <button
+        type="button"
+        disabled={loading}
+        onClick={handleExplain}
+        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-primary/30 bg-primary/10 text-xs font-semibold text-primary hover:bg-primary/20 transition disabled:opacity-50"
+      >
+        {loading ? (
+          <>
+            <Loader2 size={13} className="animate-spin" />
+            <span>Explaining your mistake…</span>
+          </>
+        ) : (
+          <>
+            <Sparkles size={13} />
+            <span>Explain My Mistake (AI)</span>
+          </>
+        )}
+      </button>
+    </div>
+  );
 }
 
 interface ResultFooterAction {
@@ -52,6 +138,22 @@ export function ResultView({
     });
     return s;
   });
+
+  const [expandedExplanations, setExpandedExplanations] = useState<Record<number, boolean>>(() => {
+    const initial: Record<number, boolean> = {};
+    result.questions.forEach(q => {
+      initial[q.questionId] = !q.isCorrect;
+    });
+    return initial;
+  });
+
+  const [studentFeaturesEnabled, setStudentFeaturesEnabled] = useState<boolean>(false);
+
+  useEffect(() => {
+    getAiStatus()
+      .then(st => setStudentFeaturesEnabled(Boolean(st.studentFeaturesEnabled)))
+      .catch(() => setStudentFeaturesEnabled(false));
+  }, []);
 
   const percentage = result.percentage ?? 0;
   const score = result.score ?? 0;
@@ -277,21 +379,42 @@ export function ResultView({
                 })}
               </div>
 
-              {/* Explanation if present */}
+              {/* Collapsible Explanation */}
               {q.explanation && (
-                <div className="rounded-2xl border border-primary/20 bg-primary/5 p-4 text-xs space-y-1">
-                  <div className="flex items-center gap-1 font-bold text-primary">
-                    <Sparkles size={13} />
-                    <span>Explanation</span>
-                  </div>
-                  <p className="text-muted-foreground leading-relaxed whitespace-pre-line">
-                    {q.explanation}
-                  </p>
+                <div className="rounded-2xl border border-primary/20 bg-primary/5 p-4 text-xs space-y-2">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setExpandedExplanations(prev => ({
+                        ...prev,
+                        [q.questionId]: !prev[q.questionId],
+                      }))
+                    }
+                    className="flex items-center justify-between w-full font-bold text-primary hover:opacity-80 transition text-left"
+                  >
+                    <div className="flex items-center gap-1.5">
+                      <Sparkles size={13} />
+                      <span>Explanation</span>
+                    </div>
+                    <span className="text-[11px] font-semibold text-primary/80">
+                      {expandedExplanations[q.questionId] ? 'Hide' : 'Show explanation'}
+                    </span>
+                  </button>
+                  {expandedExplanations[q.questionId] && (
+                    <p className="text-muted-foreground leading-relaxed whitespace-pre-line pt-1 border-t border-primary/10">
+                      {q.explanation}
+                    </p>
+                  )}
                 </div>
               )}
 
-              {/* Extension slot for Explain My Mistake (future phase) */}
-              <ExplainMyMistakeSlot questionId={q.questionId} />
+              {/* AI Explain My Mistake for incorrect answers only when student AI features are enabled */}
+              {!isCorrect && studentFeaturesEnabled && (
+                <ExplainMyMistakeSlot
+                  questionId={q.questionId}
+                  selectedOptionId={q.selectedOptionId}
+                />
+              )}
             </div>
           );
         })}

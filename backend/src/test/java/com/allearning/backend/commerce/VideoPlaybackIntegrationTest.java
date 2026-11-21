@@ -186,7 +186,10 @@ public class VideoPlaybackIntegrationTest {
                 7200,
                 "Full organic chemistry course",
                 ProductStatus.PUBLISHED,
-                providerVideoId
+                providerVideoId,
+                false,
+                null,
+                null
         );
         when(catalogService.getVideoProductFacts(videoProductId)).thenReturn(Optional.of(facts));
         when(catalogService.getVideoProductFacts(List.of(videoProductId))).thenReturn(Map.of(videoProductId, facts));
@@ -263,7 +266,10 @@ public class VideoPlaybackIntegrationTest {
                 3600,
                 "Old syllabus tutorial",
                 ProductStatus.ARCHIVED,
-                providerVideoId
+                providerVideoId,
+                false,
+                null,
+                null
         );
         when(catalogService.getVideoProductFacts(videoProductId)).thenReturn(Optional.of(archivedFacts));
         when(catalogService.getVideoProductFacts(List.of(videoProductId))).thenReturn(Map.of(videoProductId, archivedFacts));
@@ -298,7 +304,10 @@ public class VideoPlaybackIntegrationTest {
                 1800,
                 "Desc",
                 ProductStatus.PUBLISHED,
-                providerVideoId
+                providerVideoId,
+                false,
+                null,
+                null
         );
         when(catalogService.getVideoProductFacts(videoProductId)).thenReturn(Optional.of(facts));
         when(videoPlaybackProvider.signEmbedUrl(any(), any(Duration.class)))

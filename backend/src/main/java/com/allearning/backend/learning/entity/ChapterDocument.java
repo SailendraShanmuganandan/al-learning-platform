@@ -15,14 +15,17 @@ public class ChapterDocument {
     @Column(name = "chapter_id", nullable = false)
     private Long chapterId;
 
-    @Column(name = "file_name", nullable = false, length = 255)
-    private String fileName;
+    @Column(name = "display_name", nullable = false, length = 255)
+    private String displayName;
 
-    @Column(name = "file_type", nullable = false, length = 100)
-    private String fileType;
+    @Column(name = "original_file_name", nullable = false, length = 255)
+    private String originalFileName;
 
-    @Column(name = "file_size_bytes", nullable = false)
-    private Long fileSizeBytes;
+    @Column(name = "content_type", nullable = false, length = 100)
+    private String contentType;
+
+    @Column(name = "size_bytes", nullable = false)
+    private Long sizeBytes;
 
     @Column(name = "storage_key", nullable = false, length = 500)
     private String storageKey;
@@ -33,6 +36,9 @@ public class ChapterDocument {
     @Enumerated(EnumType.STRING)
     @Column(name = "extraction_status", nullable = false, length = 20)
     private ExtractionStatus extractionStatus = ExtractionStatus.PENDING;
+
+    @Column(name = "extraction_message", columnDefinition = "TEXT")
+    private String extractionMessage;
 
     @Column(name = "is_chatbot_source", nullable = false)
     private boolean isChatbotSource = false;
@@ -54,11 +60,25 @@ public class ChapterDocument {
 
     public ChapterDocument(Long chapterId, String filename, String storageKey, Long fileSizeBytes, String mimeType, Long uploadedBy) {
         this.chapterId = chapterId;
-        this.fileName = filename;
+        this.displayName = filename;
+        this.originalFileName = filename;
         this.storageKey = storageKey;
-        this.fileSizeBytes = fileSizeBytes;
-        this.fileType = mimeType;
+        this.sizeBytes = fileSizeBytes;
+        this.contentType = mimeType;
         this.uploadedBy = uploadedBy;
+        this.extractionStatus = ExtractionStatus.PENDING;
+        this.status = DocumentStatus.ACTIVE;
+    }
+
+    public ChapterDocument(Long chapterId, String displayName, String originalFileName, String contentType, Long sizeBytes, String storageKey, Long uploadedBy, boolean isChatbotSource) {
+        this.chapterId = chapterId;
+        this.displayName = (displayName != null && !displayName.isBlank()) ? displayName.trim() : originalFileName;
+        this.originalFileName = originalFileName;
+        this.contentType = contentType;
+        this.sizeBytes = sizeBytes;
+        this.storageKey = storageKey;
+        this.uploadedBy = uploadedBy;
+        this.isChatbotSource = isChatbotSource;
         this.extractionStatus = ExtractionStatus.PENDING;
         this.status = DocumentStatus.ACTIVE;
     }
@@ -75,20 +95,34 @@ public class ChapterDocument {
         updatedAt = OffsetDateTime.now();
     }
 
+    public Long getId() { return documentId; }
     public Long getDocumentId() { return documentId; }
     public void setDocumentId(Long documentId) { this.documentId = documentId; }
 
     public Long getChapterId() { return chapterId; }
     public void setChapterId(Long chapterId) { this.chapterId = chapterId; }
 
-    public String getFileName() { return fileName; }
-    public void setFileName(String fileName) { this.fileName = fileName; }
+    public String getDisplayName() { return displayName; }
+    public void setDisplayName(String displayName) { this.displayName = displayName; }
 
-    public String getFileType() { return fileType; }
-    public void setFileType(String fileType) { this.fileType = fileType; }
+    public String getOriginalFileName() { return originalFileName; }
+    public void setOriginalFileName(String originalFileName) { this.originalFileName = originalFileName; }
 
-    public Long getFileSizeBytes() { return fileSizeBytes; }
-    public void setFileSizeBytes(Long fileSizeBytes) { this.fileSizeBytes = fileSizeBytes; }
+    // Backward-compat aliases
+    public String getFileName() { return originalFileName; }
+    public void setFileName(String fileName) { this.originalFileName = fileName; }
+
+    public String getContentType() { return contentType; }
+    public void setContentType(String contentType) { this.contentType = contentType; }
+
+    public String getFileType() { return contentType; }
+    public void setFileType(String fileType) { this.contentType = fileType; }
+
+    public Long getSizeBytes() { return sizeBytes; }
+    public void setSizeBytes(Long sizeBytes) { this.sizeBytes = sizeBytes; }
+
+    public Long getFileSizeBytes() { return sizeBytes; }
+    public void setFileSizeBytes(Long fileSizeBytes) { this.sizeBytes = fileSizeBytes; }
 
     public String getStorageKey() { return storageKey; }
     public void setStorageKey(String storageKey) { this.storageKey = storageKey; }
@@ -98,6 +132,9 @@ public class ChapterDocument {
 
     public ExtractionStatus getExtractionStatus() { return extractionStatus; }
     public void setExtractionStatus(ExtractionStatus extractionStatus) { this.extractionStatus = extractionStatus; }
+
+    public String getExtractionMessage() { return extractionMessage; }
+    public void setExtractionMessage(String extractionMessage) { this.extractionMessage = extractionMessage; }
 
     public boolean isChatbotSource() { return isChatbotSource; }
     public void setChatbotSource(boolean chatbotSource) { isChatbotSource = chatbotSource; }

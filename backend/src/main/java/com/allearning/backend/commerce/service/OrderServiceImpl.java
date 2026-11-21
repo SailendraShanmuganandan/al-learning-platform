@@ -47,8 +47,11 @@ public class OrderServiceImpl implements OrderService {
     @Value("${app.order.payment-timeout-minutes:30}")
     private long paymentTimeoutMinutes;
 
-    @Value("${app.delivery.flat-fee:0.00}")
+    @Value("${app.delivery.flat-fee:350.00}")
     private BigDecimal deliveryFlatFee;
+
+    @Value("${app.delivery.free-threshold:0.00}")
+    private BigDecimal deliveryFreeThreshold;
 
     public OrderServiceImpl(CartRepository cartRepository,
                             CartInternalService cartInternalService,
@@ -192,9 +195,17 @@ public class OrderServiceImpl implements OrderService {
             subtotal = subtotal.add(lineTotal);
         }
 
-        BigDecimal deliveryFee = hasPhysicalNotes
-                ? deliveryFlatFee.setScale(2, RoundingMode.HALF_UP)
-                : BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP);
+        BigDecimal deliveryFee;
+        if (hasPhysicalNotes) {
+            BigDecimal threshold = deliveryFreeThreshold.setScale(2, RoundingMode.HALF_UP);
+            boolean freeDelivery = threshold.compareTo(BigDecimal.ZERO) > 0
+                    && subtotal.compareTo(threshold) >= 0;
+            deliveryFee = freeDelivery
+                    ? BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP)
+                    : deliveryFlatFee.setScale(2, RoundingMode.HALF_UP);
+        } else {
+            deliveryFee = BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP);
+        }
 
         BigDecimal totalAmount = subtotal.add(deliveryFee).setScale(2, RoundingMode.HALF_UP);
 
@@ -300,7 +311,9 @@ public class OrderServiceImpl implements OrderService {
                 order.getShipPostalCode(),
                 itemResponses,
                 latestPaymentStatus,
-                order.getTrackingNote()
+                order.getTrackingNote(),
+                order.getCourierName(),
+                order.getTrackingNumber()
         );
     }
 }

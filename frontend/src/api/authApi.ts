@@ -10,6 +10,8 @@ export interface RegisterPayload {
   email: string;
   password: string;
   phone?: string;
+  acceptTerms: boolean;
+  termsVersion?: string;
 }
 
 export interface LoginPayload {

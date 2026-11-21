@@ -25,6 +25,22 @@ public interface QuizAnswerRepository extends JpaRepository<QuizAnswer, Long> {
     """)
     boolean hasCompletedAnswerForUser(@Param("userId") Long userId, @Param("questionId") Long questionId);
 
+    @Query("""
+        SELECT COUNT(qa) > 0
+        FROM QuizAnswer qa
+        JOIN QuizAttempt att ON qa.attemptId = att.attemptId
+        WHERE att.userId = :userId
+          AND att.completedAt IS NOT NULL
+          AND qa.questionId = :questionId
+          AND qa.selectedOptionId = :selectedOptionId
+          AND qa.isCorrect = false
+    """)
+    boolean hasIncorrectAnswerForUserAndOption(
+            @Param("userId") Long userId,
+            @Param("questionId") Long questionId,
+            @Param("selectedOptionId") Long selectedOptionId
+    );
+
     List<QuizAnswer> findByAttemptIdOrderByQuestionOrderAsc(Long attemptId);
 
     @Query("""

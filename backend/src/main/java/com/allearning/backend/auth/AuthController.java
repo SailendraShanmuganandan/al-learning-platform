@@ -1,5 +1,6 @@
 package com.allearning.backend.auth;
 
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -18,9 +19,11 @@ import java.util.Map;
 public class AuthController {
 
     private final AuthService authService;
+    private final AuthRateLimiter authRateLimiter;
 
-    public AuthController(AuthService authService) {
+    public AuthController(AuthService authService, AuthRateLimiter authRateLimiter) {
         this.authService = authService;
+        this.authRateLimiter = authRateLimiter;
     }
 
     /**
@@ -30,7 +33,11 @@ public class AuthController {
      * issues an email verification token, and returns the created user's safe fields with HTTP 201 Created.
      */
     @PostMapping("/register")
-    public ResponseEntity<UserResponse> register(@Valid @RequestBody RegisterRequest request) {
+    public ResponseEntity<UserResponse> register(
+            @Valid @RequestBody RegisterRequest request,
+            HttpServletRequest httpRequest
+    ) {
+        authRateLimiter.checkRegisterRateLimit(httpRequest);
         UserResponse response = authService.register(request);
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
@@ -41,7 +48,11 @@ public class AuthController {
      * Public endpoint. Validates credentials and returns a signed JWT token + user details.
      */
     @PostMapping("/login")
-    public ResponseEntity<AuthResponse> login(@Valid @RequestBody LoginRequest request) {
+    public ResponseEntity<AuthResponse> login(
+            @Valid @RequestBody LoginRequest request,
+            HttpServletRequest httpRequest
+    ) {
+        authRateLimiter.checkLoginRateLimit(httpRequest);
         AuthResponse response = authService.login(request);
         return ResponseEntity.ok(response);
     }
@@ -91,7 +102,11 @@ public class AuthController {
      * the account exists, to prevent user-enumeration attacks (SEC requirement).
      */
     @PostMapping("/forgot-password")
-    public ResponseEntity<Map<String, String>> forgotPassword(@Valid @RequestBody ForgotPasswordRequest request) {
+    public ResponseEntity<Map<String, String>> forgotPassword(
+            @Valid @RequestBody ForgotPasswordRequest request,
+            HttpServletRequest httpRequest
+    ) {
+        authRateLimiter.checkForgotPasswordRateLimit(httpRequest);
         authService.forgotPassword(request.email());
         return ResponseEntity.ok(Map.of(
                 "message", "If an account with that email exists, a password reset link has been sent."

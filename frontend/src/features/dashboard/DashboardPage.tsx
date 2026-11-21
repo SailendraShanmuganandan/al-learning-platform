@@ -10,7 +10,10 @@ import {
   AlertCircle,
   Loader2,
   ArrowRight,
+  Sparkles,
 } from 'lucide-react';
+import { getStudentStudyAdvice } from '../learning-student/api';
+import type { StudyAdviceResponse } from '../learning-student/types';
 
 /**
  * Student Dashboard page
@@ -21,8 +24,15 @@ export default function DashboardPage() {
   const [resending, setResending] = useState(false);
   const [resendStatus, setResendStatus] = useState<{ type: 'success' | 'error'; message: string } | null>(null);
   const [blockedPrompt, setBlockedPrompt] = useState<string | null>(null);
+  const [advice, setAdvice] = useState<StudyAdviceResponse | null>(null);
 
-  // Global listener for EMAIL_NOT_VERIFIED errors from apiFetch
+  const isVerified = user?.isEmailVerified ?? user?.is_email_verified ?? false;
+
+  useEffect(() => {
+    if (user?.role === 'STUDENT' && isVerified) {
+      getStudentStudyAdvice().then(setAdvice).catch(() => {});
+    }
+  }, [user?.role, isVerified]);
   useEffect(() => {
     function handleEmailNotVerified(event: Event) {
       const customEvent = event as CustomEvent<{ message?: string }>;
@@ -56,8 +66,6 @@ export default function DashboardPage() {
       setResending(false);
     }
   }
-
-  const isVerified = user?.isEmailVerified ?? user?.is_email_verified ?? false;
 
   return (
     <PageContainer>
@@ -163,6 +171,48 @@ export default function DashboardPage() {
               <span>Open Learning Hub</span>
               <ArrowRight size={13} />
             </Link>
+          </div>
+        )}
+
+        {/* AI Study Advice Card */}
+        {user?.role === 'STUDENT' && advice && (
+          <div className="rounded-3xl border border-primary/25 bg-primary/5 p-6 text-left space-y-4 shadow-2xs">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <Sparkles size={16} className="text-primary" />
+                <h3 className="text-sm font-bold text-foreground">Personalized AI Study Advice</h3>
+              </div>
+              <span className="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-primary/10 text-primary">
+                AI Generated
+              </span>
+            </div>
+            <p className="text-xs text-muted-foreground leading-relaxed whitespace-pre-line">
+              {advice.adviceText}
+            </p>
+            {advice.recommendedItems && advice.recommendedItems.length > 0 && (
+              <div className="pt-2 border-t border-primary/15 space-y-2">
+                <span className="text-[11px] font-bold text-foreground">Recommended Next Steps:</span>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  {advice.recommendedItems.map(item => (
+                    <div
+                      key={item.key}
+                      className="p-3 rounded-2xl border border-border/70 bg-card/60 flex items-center justify-between gap-2 text-xs"
+                    >
+                      <div className="min-w-0">
+                        <p className="font-semibold text-foreground truncate">{item.title}</p>
+                        <p className="text-[11px] text-muted-foreground line-clamp-1">{item.reason}</p>
+                      </div>
+                      <Link
+                        to="/learning-overview"
+                        className="px-2.5 py-1 rounded-lg bg-primary/10 text-primary text-[11px] font-bold hover:bg-primary/20 transition shrink-0"
+                      >
+                        Start
+                      </Link>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
           </div>
         )}
 

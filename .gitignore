@@ -34,3 +34,10 @@ frontend/dist/
 # ==============================
 .DS_Store
 Thumbs.db
+
+# ==============================
+# Backups & Uploads
+# ==============================
+backups/
+uploads/
+backend/uploads/

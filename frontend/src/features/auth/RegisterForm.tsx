@@ -2,7 +2,9 @@ import { z } from 'zod/v4';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useState } from 'react';
+import { Link } from 'react-router-dom';
 import { Eye, EyeOff, Loader2, UserPlus } from 'lucide-react';
+import { siteConfig } from '../../config/siteConfig';
 import type { ApiError, RegisterPayload, UserResponse } from '../../api/authApi';
 
 const registerSchema = z.object({
@@ -20,6 +22,9 @@ const registerSchema = z.object({
     .regex(/^(\+[1-9]\d{6,14})?$/, 'Phone must be in E.164 format (e.g. +1234567890)')
     .optional()
     .or(z.literal('')),
+  acceptTerms: z.literal(true, {
+    message: 'You must accept the Terms of Service and Privacy Policy to register',
+  }),
 });
 
 export type RegisterFormValues = z.infer<typeof registerSchema>;
@@ -44,6 +49,7 @@ export function RegisterForm({ onSubmit, onSuccess }: RegisterFormProps) {
       email: '',
       password: '',
       phone: '',
+      acceptTerms: false as any,
     },
   });
 
@@ -55,6 +61,8 @@ export function RegisterForm({ onSubmit, onSuccess }: RegisterFormProps) {
         email: values.email,
         password: values.password,
         phone: values.phone?.trim() ? values.phone.trim() : undefined,
+        acceptTerms: Boolean(values.acceptTerms),
+        termsVersion: siteConfig.termsVersion,
       };
       const response = await onSubmit(payload);
       onSuccess(response);
@@ -172,6 +180,34 @@ export function RegisterForm({ onSubmit, onSuccess }: RegisterFormProps) {
         {errors.phone && (
           <p id="register-phone-error" className="text-xs text-destructive" role="alert">
             {errors.phone.message}
+          </p>
+        )}
+      </div>
+
+      {/* Terms & Privacy acceptance */}
+      <div className="flex flex-col gap-1.5 pt-1">
+        <label className="flex items-start gap-2.5 cursor-pointer">
+          <input
+            id="register-accept-terms"
+            type="checkbox"
+            {...register('acceptTerms')}
+            aria-invalid={!!errors.acceptTerms}
+            className="mt-0.5 h-4 w-4 rounded border-input text-primary focus:ring-ring"
+          />
+          <span className="text-xs text-muted-foreground leading-snug">
+            I agree to the{' '}
+            <Link to="/terms" target="_blank" className="font-semibold text-primary hover:underline">
+              Terms of Service
+            </Link>{' '}
+            and{' '}
+            <Link to="/privacy" target="_blank" className="font-semibold text-primary hover:underline">
+              Privacy Policy
+            </Link>
+          </span>
+        </label>
+        {errors.acceptTerms && (
+          <p id="register-terms-error" className="text-xs text-destructive" role="alert">
+            {errors.acceptTerms.message}
           </p>
         )}
       </div>

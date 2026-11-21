@@ -21,6 +21,8 @@ public interface DiagnosticAssessmentRepository extends JpaRepository<Diagnostic
 
     List<DiagnosticAssessment> findByUserIdOrderByStartedAtDesc(Long userId);
 
+    Optional<DiagnosticAssessment> findFirstByUserIdOrderByStartedAtDesc(Long userId);
+
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("SELECT da FROM DiagnosticAssessment da WHERE da.assessmentId = :id")
     Optional<DiagnosticAssessment> findByIdWithLock(@Param("id") Long id);

@@ -76,8 +76,10 @@ export interface TopicUpdateRequest {
 // Questions
 export interface QuestionOptionResponse {
   optionId: number;
-  text: string;
-  order: number;
+  text?: string;
+  optionText?: string;
+  order?: number;
+  optionOrder?: number;
   isCorrect: boolean;
 }
 
@@ -139,18 +141,48 @@ export interface QuestionSummaryResponse {
   topicId: number | null;
   topicName: string | null;
   questionText: string;
+  explanation?: string | null;
   difficulty: QuestionDifficulty;
   language: string;
   status: QuestionStatus;
   source: QuestionSource;
   sourceDocumentId: number | null;
   sourceDocumentRemoved: boolean;
+  sourceDocument?: {
+    id: number;
+    displayName: string;
+    status: 'ACTIVE' | 'REMOVED';
+  } | null;
+  sourceExcerpt?: string | null;
+  generationJobId?: number | null;
+  createdBy?: number | null;
+  createdByName?: string | null;
+  createdAt: string;
+  approvedBy?: number | null;
+  approvedByName?: string | null;
+  approvedAt?: string | null;
   optionsCount: number;
+  options?: QuestionOptionResponse[];
   answerCount: number;
   correctRate: number | null;
   openReportCount: number;
-  createdAt: string;
+  hasRecordedAnswers?: boolean;
   updatedAt: string;
+}
+
+export interface BulkApproveResponse {
+  approved: number[];
+  skipped: { id: number; reason: string }[];
+}
+
+export interface BulkArchiveResponse {
+  archived: number[];
+  skipped: { id: number; reason: string }[];
+}
+
+export interface QuestionPatchRequest {
+  topicId?: number | null;
+  difficulty?: QuestionDifficulty;
 }
 
 export interface QuestionDetailResponse {

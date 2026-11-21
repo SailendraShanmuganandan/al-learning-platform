@@ -18,6 +18,8 @@ import type {
   CreateAssessmentRequest,
   QuestionReportRequest,
   QuestionReportResponse,
+  MistakeExplanationResponse,
+  StudyAdviceResponse,
   PagedResponse,
 } from './types';
 
@@ -221,4 +223,37 @@ export async function reportQuestion(
     body: JSON.stringify(payload),
   });
 }
+
+// ---------------------------------------------------------------------------
+// Student AI Features (FR-ANA-05, FR-ANA-06, FR-ANA-02, BR-22)
+// ---------------------------------------------------------------------------
+
+export async function getMistakeExplanation(
+  questionId: number,
+  selectedOptionId: number
+): Promise<MistakeExplanationResponse> {
+  return apiFetch<MistakeExplanationResponse>(
+    `/api/questions/${questionId}/mistake-explanation`,
+    {
+      method: 'POST',
+      body: JSON.stringify({ selectedOptionId }),
+    }
+  );
+}
+
+export async function getStudentStudyAdvice(): Promise<StudyAdviceResponse | null> {
+  const data = await apiFetch<StudyAdviceResponse | undefined>('/api/me/study-advice');
+  return data ?? null;
+}
+
+export interface AiStatusResponse {
+  available: boolean;
+  provider: string;
+  studentFeaturesEnabled: boolean;
+}
+
+export async function getAiStatus(): Promise<AiStatusResponse> {
+  return apiFetch<AiStatusResponse>('/api/ai/status');
+}
+
 

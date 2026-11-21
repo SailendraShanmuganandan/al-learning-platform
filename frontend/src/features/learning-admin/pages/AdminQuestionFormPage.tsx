@@ -10,6 +10,7 @@ import {
   updateAdminQuestionStatus,
   getAdminTopics,
   createAdminTopic,
+  generateQuestionExplanation,
 } from '../api';
 import type {
   QuestionDetailResponse,
@@ -33,6 +34,7 @@ import {
   Archive,
   Flag,
   BookOpen,
+  Sparkles,
 } from 'lucide-react';
 
 // Zod Schema
@@ -101,6 +103,7 @@ export default function AdminQuestionFormPage() {
   // Archive & Replace state
   const [archiveAndReplaceConfirm, setArchiveAndReplaceConfirm] = useState(false);
   const [archiving, setArchiving] = useState(false);
+  const [generatingExplanation, setGeneratingExplanation] = useState(false);
 
   // Form Setup
   const {
@@ -394,6 +397,20 @@ export default function AdminQuestionFormPage() {
       setArchiveAndReplaceConfirm(false);
     }
   }
+
+  const handleGenerateExplanation = async () => {
+    if (!id) return;
+    setGeneratingExplanation(true);
+    try {
+      const res = await generateQuestionExplanation(Number(id));
+      setValue('explanation', res.suggestion, { shouldDirty: true });
+      setActionSuccess('Explanation suggestion generated (not saved until form is submitted)');
+    } catch (err) {
+      setPageError(getErrorMessage(err));
+    } finally {
+      setGeneratingExplanation(false);
+    }
+  };
 
   if (loadingInitial) {
     return (
@@ -701,9 +718,26 @@ export default function AdminQuestionFormPage() {
 
             {/* Explanation */}
             <div>
-              <label htmlFor="q-explanation" className="text-xs font-bold text-foreground mb-1 block">
-                Explanation <span className="text-muted-foreground font-normal">(optional)</span>
-              </label>
+              <div className="flex items-center justify-between mb-1">
+                <label htmlFor="q-explanation" className="text-xs font-bold text-foreground block">
+                  Explanation <span className="text-muted-foreground font-normal">(optional)</span>
+                </label>
+                {isEditMode && id && (
+                  <button
+                    type="button"
+                    disabled={generatingExplanation}
+                    onClick={handleGenerateExplanation}
+                    className="inline-flex items-center gap-1 text-[11px] font-semibold text-purple-600 hover:text-purple-700 dark:text-purple-400 transition"
+                  >
+                    {generatingExplanation ? (
+                      <Loader2 size={12} className="animate-spin" />
+                    ) : (
+                      <Sparkles size={12} />
+                    )}
+                    <span>{generatingExplanation ? 'Generating…' : 'Generate explanation (AI)'}</span>
+                  </button>
+                )}
+              </div>
               <textarea
                 id="q-explanation"
                 rows={3}

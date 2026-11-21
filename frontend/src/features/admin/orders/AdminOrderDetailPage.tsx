@@ -33,6 +33,8 @@ export default function AdminOrderDetailPage() {
 
   // Fulfillment transition form state
   const [trackingNoteInput, setTrackingNoteInput] = useState('');
+  const [courierNameInput, setCourierNameInput] = useState('');
+  const [trackingNumberInput, setTrackingNumberInput] = useState('');
   const [isUpdatingFulfillment, setIsUpdatingFulfillment] = useState(false);
   const [fulfillmentError, setFulfillmentError] = useState<string | null>(null);
   const [showFulfillmentConfirm, setShowFulfillmentConfirm] = useState(false);
@@ -60,6 +62,12 @@ export default function AdminOrderDetailPage() {
       setOrder(data);
       if (data.trackingNote) {
         setTrackingNoteInput(data.trackingNote);
+      }
+      if (data.courierName) {
+        setCourierNameInput(data.courierName);
+      }
+      if (data.trackingNumber) {
+        setTrackingNumberInput(data.trackingNumber);
       }
     } catch (err: any) {
       setError(err.message || 'Failed to load order detail.');
@@ -93,7 +101,9 @@ export default function AdminOrderDetailPage() {
       const updated = await updateFulfillmentStatus(
         order.orderId,
         nextStatus,
-        nextStatus === 'SHIPPED' ? trackingNoteInput : undefined
+        nextStatus === 'SHIPPED' ? (trackingNoteInput || undefined) : undefined,
+        nextStatus === 'SHIPPED' ? (courierNameInput || undefined) : undefined,
+        nextStatus === 'SHIPPED' ? (trackingNumberInput || undefined) : undefined
       );
       setOrder(updated);
       setShowFulfillmentConfirm(false);
@@ -259,23 +269,53 @@ export default function AdminOrderDetailPage() {
                   Confirm transition to <span className="text-primary underline">{nextStatus}</span>?
                 </p>
 
-                {/* Tracking note field if moving to SHIPPED */}
+                {/* Tracking & Courier fields if moving to SHIPPED */}
                 {nextStatus === 'SHIPPED' && (
-                  <div className="space-y-1">
-                    <label className="block text-[11px] font-semibold text-foreground">
-                      Courier / Tracking Note (Optional, max 500 characters)
-                    </label>
-                    <input
-                      type="text"
-                      placeholder="e.g. PromptX Courier #TRK-984210"
-                      value={trackingNoteInput}
-                      onChange={e => setTrackingNoteInput(e.target.value)}
-                      maxLength={500}
-                      className="w-full px-3 py-1.5 text-xs rounded-xl border border-border bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-primary/20"
-                    />
-                    <p className="text-[10px] text-muted-foreground">
-                      This note will be displayed to the student on their order page.
-                    </p>
+                  <div className="space-y-3">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      <div className="space-y-1">
+                        <label className="block text-[11px] font-semibold text-foreground">
+                          Courier Partner Name
+                        </label>
+                        <input
+                          type="text"
+                          placeholder="e.g. PromptX, Pronto, SpeedPost"
+                          value={courierNameInput}
+                          onChange={e => setCourierNameInput(e.target.value)}
+                          maxLength={100}
+                          className="w-full px-3 py-1.5 text-xs rounded-xl border border-border bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-primary/20"
+                        />
+                      </div>
+                      <div className="space-y-1">
+                        <label className="block text-[11px] font-semibold text-foreground">
+                          Tracking / Waybill Number
+                        </label>
+                        <input
+                          type="text"
+                          placeholder="e.g. PX-984210"
+                          value={trackingNumberInput}
+                          onChange={e => setTrackingNumberInput(e.target.value)}
+                          maxLength={100}
+                          className="w-full px-3 py-1.5 text-xs rounded-xl border border-border bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-primary/20 font-mono"
+                        />
+                      </div>
+                    </div>
+                    <div className="space-y-1">
+                      <label className="block text-[11px] font-semibold text-foreground">
+                        Additional Dispatch Note (Optional, max 500 characters)
+                      </label>
+                      <input
+                        type="text"
+                        placeholder="e.g. Dispatched on morning batch, expected delivery in 2 business days"
+                        value={trackingNoteInput}
+                        onChange={e => setTrackingNoteInput(e.target.value)}
+                        maxLength={500}
+                        className="w-full px-3 py-1.5 text-xs rounded-xl border border-border bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-primary/20"
+                      />
+                      <p className="text-[10px] text-muted-foreground">
+                        These details will be displayed to the student on their order tracking page.
+                      </p>
+                    </div>
                   </div>
                 )}
 
@@ -318,12 +358,31 @@ export default function AdminOrderDetailPage() {
         )}
 
         {/* Existing Tracking Note display if present */}
-        {order.trackingNote && (
-          <div className="rounded-xl border border-border bg-muted/20 p-3 text-xs space-y-0.5">
-            <span className="font-semibold text-muted-foreground text-[10px] uppercase">
-              Current Tracking Information
+        {(order.trackingNote || order.courierName || order.trackingNumber) && (
+          <div className="rounded-xl border border-border bg-muted/20 p-4 text-xs space-y-2">
+            <span className="font-semibold text-muted-foreground text-[10px] uppercase block">
+              Recorded Courier & Tracking Information
             </span>
-            <p className="text-foreground font-mono font-bold">{order.trackingNote}</p>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              {order.courierName && (
+                <div>
+                  <span className="text-[10px] uppercase font-bold text-muted-foreground block">Courier Partner</span>
+                  <span className="text-foreground font-semibold">{order.courierName}</span>
+                </div>
+              )}
+              {order.trackingNumber && (
+                <div>
+                  <span className="text-[10px] uppercase font-bold text-muted-foreground block">Tracking Number</span>
+                  <span className="text-foreground font-mono font-bold">{order.trackingNumber}</span>
+                </div>
+              )}
+            </div>
+            {order.trackingNote && (
+              <div className="pt-1 border-t border-border/40">
+                <span className="text-[10px] uppercase font-bold text-muted-foreground block">Dispatch Note</span>
+                <p className="text-muted-foreground mt-0.5">{order.trackingNote}</p>
+              </div>
+            )}
           </div>
         )}
       </div>

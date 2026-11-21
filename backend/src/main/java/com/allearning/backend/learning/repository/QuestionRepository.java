@@ -29,6 +29,10 @@ public interface QuestionRepository extends JpaRepository<Question, Long>, JpaSp
 
     List<Question> findByQuestionIdIn(Collection<Long> questionIds);
 
+    List<Question> findByGenerationJobId(Long generationJobId);
+
+    long countByGenerationJobId(Long generationJobId);
+
     @Query("""
         SELECT COUNT(q)
         FROM Question q

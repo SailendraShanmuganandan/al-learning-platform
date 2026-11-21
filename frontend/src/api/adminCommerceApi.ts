@@ -41,6 +41,8 @@ export interface AdminOrderDetail {
   paymentStatus: PaymentStatus;
   fulfillmentStatus: FulfillmentStatus;
   trackingNote: string | null;
+  courierName: string | null;
+  trackingNumber: string | null;
   expiresAt: string;
   createdAt: string;
   shipRecipientName: string | null;
@@ -130,6 +132,8 @@ function normalizeAdminOrderDetail(raw: any): AdminOrderDetail {
     paymentStatus: raw.paymentStatus ?? raw.payment_status,
     fulfillmentStatus: raw.fulfillmentStatus ?? raw.fulfillment_status,
     trackingNote: raw.trackingNote ?? raw.tracking_note ?? null,
+    courierName: raw.courierName ?? raw.courier_name ?? null,
+    trackingNumber: raw.trackingNumber ?? raw.tracking_number ?? null,
     expiresAt: raw.expiresAt ?? raw.expires_at,
     createdAt: raw.createdAt ?? raw.created_at,
     shipRecipientName: raw.shipRecipientName ?? raw.ship_recipient_name ?? null,
@@ -198,14 +202,32 @@ export async function getAdminOrderDetail(orderId: number): Promise<AdminOrderDe
 export async function updateFulfillmentStatus(
   orderId: number,
   status: string,
-  trackingNote?: string
+  trackingNote?: string,
+  courierName?: string,
+  trackingNumber?: string
 ): Promise<AdminOrderDetail> {
-  const body: { status: string; tracking_note?: string; trackingNote?: string } = {
+  const body: {
+    status: string;
+    tracking_note?: string;
+    trackingNote?: string;
+    courier_name?: string;
+    courierName?: string;
+    tracking_number?: string;
+    trackingNumber?: string;
+  } = {
     status,
   };
   if (trackingNote !== undefined) {
     body.trackingNote = trackingNote;
     body.tracking_note = trackingNote;
+  }
+  if (courierName !== undefined) {
+    body.courierName = courierName;
+    body.courier_name = courierName;
+  }
+  if (trackingNumber !== undefined) {
+    body.trackingNumber = trackingNumber;
+    body.tracking_number = trackingNumber;
   }
   const raw = await apiFetch<any>(`/api/admin/orders/${orderId}/fulfillment-status`, {
     method: 'PATCH',

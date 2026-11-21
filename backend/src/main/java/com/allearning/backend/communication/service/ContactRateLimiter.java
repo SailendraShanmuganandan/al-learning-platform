@@ -1,6 +1,8 @@
 package com.allearning.backend.communication.service;
 
+import com.allearning.backend.common.util.ClientIpHelper;
 import com.allearning.backend.communication.exception.RateLimitExceededException;
+import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
@@ -23,10 +25,24 @@ import java.util.concurrent.ConcurrentHashMap;
 public class ContactRateLimiter {
 
     private final int limitPerHour;
+    private final ClientIpHelper clientIpHelper;
     private final Map<String, Deque<Instant>> ipSubmissions = new ConcurrentHashMap<>();
 
-    public ContactRateLimiter(@Value("${app.contact.rate-limit-per-hour:5}") int limitPerHour) {
+    public ContactRateLimiter(
+            @Value("${app.contact.rate-limit-per-hour:5}") int limitPerHour,
+            ClientIpHelper clientIpHelper
+    ) {
         this.limitPerHour = limitPerHour;
+        this.clientIpHelper = clientIpHelper;
+    }
+
+    /**
+     * Checks rate limit using the real client IP extracted from the HTTP request.
+     *
+     * @param request the current HTTP servlet request
+     */
+    public synchronized void checkRateLimit(HttpServletRequest request) {
+        checkRateLimit(clientIpHelper.extractClientIp(request));
     }
 
     /**

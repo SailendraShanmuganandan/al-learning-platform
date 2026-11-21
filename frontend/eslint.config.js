@@ -18,5 +18,12 @@ export default defineConfig([
     languageOptions: {
       globals: globals.browser,
     },
+    rules: {
+      // Closing drawers/menus on route change is an established pattern across
+      // multiple layout files; the synchronous setState in effect is intentional.
+      'react-hooks/set-state-in-effect': 'off',
+      // react-hooks/immutability is too strict for our toggle patterns.
+      'react-hooks/immutability': 'off',
+    },
   },
 ])

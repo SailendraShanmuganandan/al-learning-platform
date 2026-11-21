@@ -18,7 +18,6 @@ import {
   BarChart3,
   Cpu,
   MessagesSquare,
-  Settings,
 } from 'lucide-react';
 import type { NavGroup } from './studentNav';
 
@@ -81,12 +80,6 @@ export const ADMIN_NAV_CONFIG: NavGroup[] = [
       { label: 'Learning Analytics', path: '/admin/analytics', icon: BarChart3 },
       { label: 'AI Usage', path: '/admin/ai-usage', icon: Cpu },
       { label: 'Chat Review', path: '/admin/chat-review', icon: MessagesSquare },
-    ],
-  },
-  {
-    group: 'System',
-    items: [
-      { label: 'Admin Settings', path: '/admin/settings', icon: Settings },
     ],
   },
 ];

@@ -14,6 +14,8 @@ import java.util.Optional;
 public interface StudySessionRepository extends JpaRepository<StudySession, Long> {
     List<StudySession> findByUserIdOrderByStartedAtDesc(Long userId);
 
+    Optional<StudySession> findFirstByUserIdOrderByStartedAtDesc(Long userId);
+
     Optional<StudySession> findFirstByUserIdAndStatusOrderByStartedAtDesc(Long userId, StudySessionStatus status);
 
     Page<StudySession> findByUserIdOrderByStartedAtDesc(Long userId, Pageable pageable);

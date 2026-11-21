@@ -15,6 +15,7 @@ import {
   ChevronLeft,
   ChevronRight,
   Info,
+  Sparkles,
 } from 'lucide-react';
 
 export default function StudentMistakesPage() {
@@ -33,6 +34,7 @@ export default function StudentMistakesPage() {
   const [loading, setLoading] = useState(true);
   const [practicing, setPracticing] = useState(false);
   const [practiceError, setPracticeError] = useState<string | null>(null);
+  const [expandedExplanations, setExpandedExplanations] = useState<Record<number, boolean>>({});
 
   // Load summary and list
   useEffect(() => {
@@ -348,6 +350,34 @@ export default function StudentMistakesPage() {
                 <p className="text-sm font-semibold text-foreground leading-relaxed">
                   {m.questionText}
                 </p>
+
+                {m.explanation && (
+                  <div className="rounded-2xl border border-primary/20 bg-primary/5 p-3.5 text-xs space-y-1.5 mt-2">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setExpandedExplanations(prev => ({
+                          ...prev,
+                          [m.mistakeId || m.questionId]: !prev[m.mistakeId || m.questionId],
+                        }))
+                      }
+                      className="flex items-center justify-between w-full font-bold text-primary hover:opacity-80 transition text-left"
+                    >
+                      <div className="flex items-center gap-1.5">
+                        <Sparkles size={13} />
+                        <span>Explanation</span>
+                      </div>
+                      <span className="text-[11px] font-semibold text-primary/80">
+                        {expandedExplanations[m.mistakeId || m.questionId] ? 'Hide' : 'Show explanation'}
+                      </span>
+                    </button>
+                    {expandedExplanations[m.mistakeId || m.questionId] && (
+                      <p className="text-muted-foreground leading-relaxed whitespace-pre-line pt-1 border-t border-primary/10">
+                        {m.explanation}
+                      </p>
+                    )}
+                  </div>
+                )}
 
                 <div className="flex items-center justify-between text-xs pt-1">
                   <span className="text-muted-foreground">

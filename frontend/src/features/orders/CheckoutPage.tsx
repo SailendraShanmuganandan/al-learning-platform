@@ -418,8 +418,11 @@ export default function CheckoutPage() {
                     )}
                   </button>
 
-                  <p className="text-[11px] text-center text-muted-foreground">
-                    Payment will be completed in the next step. Your order will be reserved for 30 minutes.
+                  <p className="text-[11px] text-center text-muted-foreground leading-relaxed">
+                    By placing your order, you agree to our{' '}
+                    <Link to="/terms" target="_blank" className="text-primary hover:underline font-medium">Terms of Service</Link>,{' '}
+                    <Link to="/delivery" target="_blank" className="text-primary hover:underline font-medium">Delivery Policy</Link>, and{' '}
+                    <Link to="/returns" target="_blank" className="text-primary hover:underline font-medium">Returns Policy</Link>.
                   </p>
                 </div>
               </div>

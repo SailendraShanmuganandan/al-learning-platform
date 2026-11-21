@@ -26,13 +26,16 @@ class QuestionStatusMachineTest {
                                     QuizAnswerRepository answers,
                                     DiagnosticAssessmentAnswerRepository diagnostics,
                                     QuestionReportRepository reports,
-                                    ChapterDocumentRepository documents, QuizService quizService,
+                                    ChapterDocumentRepository documents,
+                                    AiExplanationCacheRepository aiExplanationCacheRepository,
+                                    QuizService quizService,
                                     ChapterValidationService chapters, SubjectLookupService subjects,
                                     LearningUserLookupService users,
                                     ApplicationEventPublisher publisher,
                                     com.allearning.backend.learning.config.LearningProperties properties) {
             super(questions, options, topics, quizzes, answers, diagnostics, reports, documents,
-                    quizService, chapters, subjects, users, publisher, properties);
+                    aiExplanationCacheRepository, quizService, chapters, subjects, users, publisher, properties,
+                    mock(com.allearning.backend.ai.service.AiService.class));
         }
 
         @Override
@@ -48,7 +51,7 @@ class QuestionStatusMachineTest {
         service = new TestQuestionService(questions, mock(QuestionOptionRepository.class),
                 mock(ChapterTopicRepository.class), quizzes, mock(QuizAnswerRepository.class),
                 mock(DiagnosticAssessmentAnswerRepository.class), mock(QuestionReportRepository.class),
-                mock(ChapterDocumentRepository.class), mock(QuizService.class),
+                mock(ChapterDocumentRepository.class), mock(AiExplanationCacheRepository.class), mock(QuizService.class),
                 mock(ChapterValidationService.class), mock(SubjectLookupService.class),
                 mock(LearningUserLookupService.class),
                 mock(ApplicationEventPublisher.class), new com.allearning.backend.learning.config.LearningProperties());
@@ -81,7 +84,7 @@ class QuestionStatusMachineTest {
         QuestionService withTopic = new TestQuestionService(questions, mock(QuestionOptionRepository.class),
                 topics, quizzes, mock(QuizAnswerRepository.class),
                 mock(DiagnosticAssessmentAnswerRepository.class), mock(QuestionReportRepository.class),
-                mock(ChapterDocumentRepository.class), mock(QuizService.class),
+                mock(ChapterDocumentRepository.class), mock(AiExplanationCacheRepository.class), mock(QuizService.class),
                 mock(ChapterValidationService.class), mock(SubjectLookupService.class),
                 mock(LearningUserLookupService.class),
                 mock(ApplicationEventPublisher.class), new com.allearning.backend.learning.config.LearningProperties());

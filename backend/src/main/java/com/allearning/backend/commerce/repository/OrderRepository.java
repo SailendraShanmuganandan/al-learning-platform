@@ -50,6 +50,8 @@ public interface OrderRepository extends JpaRepository<Order, Long>, JpaSpecific
     @Query("SELECT DISTINCT o FROM Order o WHERE o.userId = :userId AND o.paymentStatus = 'PAID' ORDER BY o.updatedAt DESC")
     List<Order> findPaidOrdersWithItemsByUserId(@Param("userId") Long userId);
 
+    long countByUserId(Long userId);
+
     long countByPaymentStatus(PaymentStatus paymentStatus);
 
     long countByPaymentStatusAndFulfillmentStatus(PaymentStatus paymentStatus, FulfillmentStatus fulfillmentStatus);

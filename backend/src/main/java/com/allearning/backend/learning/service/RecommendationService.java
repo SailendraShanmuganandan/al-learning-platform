@@ -38,6 +38,8 @@ public class RecommendationService {
     private final LearningUserLookupService userLookupService;
     private final LearningProperties learningProperties;
     private final RecommendationStrategy recommendationStrategy;
+    private final StudentAiAdviceRepository studentAiAdviceRepository;
+    private final boolean studentFeaturesEnabled;
 
     public RecommendationService(
             AnalyticsService analyticsService,
@@ -55,7 +57,9 @@ public class RecommendationService {
             QuestionEligibility questionEligibility,
             LearningUserLookupService userLookupService,
             LearningProperties learningProperties,
-            RecommendationStrategy recommendationStrategy
+            RecommendationStrategy recommendationStrategy,
+            StudentAiAdviceRepository studentAiAdviceRepository,
+            @org.springframework.beans.factory.annotation.Value("${app.ai.student-features-enabled:false}") boolean studentFeaturesEnabled
     ) {
         this.analyticsService = analyticsService;
         this.mistakeService = mistakeService;
@@ -73,6 +77,8 @@ public class RecommendationService {
         this.userLookupService = userLookupService;
         this.learningProperties = learningProperties;
         this.recommendationStrategy = recommendationStrategy;
+        this.studentAiAdviceRepository = studentAiAdviceRepository;
+        this.studentFeaturesEnabled = studentFeaturesEnabled;
     }
 
     @Transactional(readOnly = true)
@@ -149,6 +155,12 @@ public class RecommendationService {
             }
         }
 
+        String adviceText = studentFeaturesEnabled
+                ? studentAiAdviceRepository.findByStudentId(userId)
+                    .map(StudentAiAdvice::getAdviceText)
+                    .orElse(null)
+                : null;
+
         return new LearningOverviewResponse(
                 onboarding,
                 progress,
@@ -157,7 +169,7 @@ public class RecommendationService {
                 recommendation,
                 recentActivities,
                 activeSessionDto,
-                null
+                adviceText
         );
     }
 

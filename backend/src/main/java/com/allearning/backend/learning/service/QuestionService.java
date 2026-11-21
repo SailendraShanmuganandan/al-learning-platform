@@ -2,6 +2,9 @@ package com.allearning.backend.learning.service;
 
 import com.allearning.backend.academic.service.ChapterValidationService;
 import com.allearning.backend.academic.service.SubjectLookupService;
+import com.allearning.backend.ai.dto.AiCallOptions;
+import com.allearning.backend.ai.entity.AiFeature;
+import com.allearning.backend.ai.service.AiService;
 import com.allearning.backend.learning.config.LearningProperties;
 import com.allearning.backend.learning.dto.*;
 import com.allearning.backend.learning.entity.*;
@@ -20,6 +23,7 @@ import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.time.Duration;
 import java.time.OffsetDateTime;
 import java.util.*;
 import java.util.stream.Collectors;
@@ -36,12 +40,14 @@ public class QuestionService {
     private final DiagnosticAssessmentAnswerRepository diagnosticAssessmentAnswerRepository;
     private final QuestionReportRepository questionReportRepository;
     private final ChapterDocumentRepository chapterDocumentRepository;
+    private final AiExplanationCacheRepository aiExplanationCacheRepository;
     private final QuizService quizService;
     private final ChapterValidationService chapterValidationService;
     private final SubjectLookupService subjectLookupService;
     private final LearningUserLookupService userLookupService;
     private final ApplicationEventPublisher eventPublisher;
     private final LearningProperties learningProperties;
+    private final AiService aiService;
 
     public QuestionService(
             QuestionRepository questionRepository,
@@ -52,12 +58,14 @@ public class QuestionService {
             DiagnosticAssessmentAnswerRepository diagnosticAssessmentAnswerRepository,
             QuestionReportRepository questionReportRepository,
             ChapterDocumentRepository chapterDocumentRepository,
+            AiExplanationCacheRepository aiExplanationCacheRepository,
             QuizService quizService,
             ChapterValidationService chapterValidationService,
             SubjectLookupService subjectLookupService,
             LearningUserLookupService userLookupService,
             ApplicationEventPublisher eventPublisher,
-            LearningProperties learningProperties
+            LearningProperties learningProperties,
+            AiService aiService
     ) {
         this.questionRepository = questionRepository;
         this.questionOptionRepository = questionOptionRepository;
@@ -67,12 +75,14 @@ public class QuestionService {
         this.diagnosticAssessmentAnswerRepository = diagnosticAssessmentAnswerRepository;
         this.questionReportRepository = questionReportRepository;
         this.chapterDocumentRepository = chapterDocumentRepository;
+        this.aiExplanationCacheRepository = aiExplanationCacheRepository;
         this.quizService = quizService;
         this.chapterValidationService = chapterValidationService;
         this.subjectLookupService = subjectLookupService;
         this.userLookupService = userLookupService;
         this.eventPublisher = eventPublisher;
         this.learningProperties = learningProperties;
+        this.aiService = aiService;
     }
 
     public QuestionDetailResponse createQuestion(Long chapterId, QuestionCreateRequest request, Long adminUserId) {
@@ -138,7 +148,28 @@ public class QuestionService {
             Pageable pageable
     ) {
         return getQuestions(chapterId, null, quizId, topicId, status, difficulty, language, source, search,
-                reported, lowCorrectRate, sourceDocumentRemoved, sourceDocumentId, generationJobId, pageable);
+                reported, lowCorrectRate, sourceDocumentRemoved, sourceDocumentId, generationJobId, null, pageable);
+    }
+
+    public Page<QuestionSummaryResponse> getQuestions(
+            Long chapterId,
+            Long quizId,
+            Long topicId,
+            QuestionStatus status,
+            QuestionDifficulty difficulty,
+            String language,
+            QuestionSource source,
+            String search,
+            Boolean reported,
+            Boolean lowCorrectRate,
+            Boolean sourceDocumentRemoved,
+            Long sourceDocumentId,
+            Long generationJobId,
+            Boolean missingExplanation,
+            Pageable pageable
+    ) {
+        return getQuestions(chapterId, null, quizId, topicId, status, difficulty, language, source, search,
+                reported, lowCorrectRate, sourceDocumentRemoved, sourceDocumentId, generationJobId, missingExplanation, pageable);
     }
 
     public Page<QuestionSummaryResponse> getQuestions(
@@ -156,6 +187,28 @@ public class QuestionService {
             Boolean sourceDocumentRemoved,
             Long sourceDocumentId,
             Long generationJobId,
+            Pageable pageable
+    ) {
+        return getQuestions(chapterId, subjectId, quizId, topicId, status, difficulty, language, source, search,
+                reported, lowCorrectRate, sourceDocumentRemoved, sourceDocumentId, generationJobId, null, pageable);
+    }
+
+    public Page<QuestionSummaryResponse> getQuestions(
+            Long chapterId,
+            Long subjectId,
+            Long quizId,
+            Long topicId,
+            QuestionStatus status,
+            QuestionDifficulty difficulty,
+            String language,
+            QuestionSource source,
+            String search,
+            Boolean reported,
+            Boolean lowCorrectRate,
+            Boolean sourceDocumentRemoved,
+            Long sourceDocumentId,
+            Long generationJobId,
+            Boolean missingExplanation,
             Pageable pageable
     ) {
         Set<Long> targetQuizIds = null;
@@ -212,7 +265,7 @@ public class QuestionService {
                 QuestionAnswerStats st = entry.getValue();
                 if (st.totalAnswers() >= minAns) {
                     double rate = ((double) st.correctAnswers() / st.totalAnswers()) * 100.0;
-                    if (rate <= maxPct) {
+                    if (rate < maxPct) {
                         lowCorrectRateQuestionIds.add(entry.getKey());
                     }
                 }
@@ -270,7 +323,8 @@ public class QuestionService {
             if (sourceDocumentRemoved != null) {
                 var docSubquery = query.subquery(Long.class);
                 var docRoot = docSubquery.from(ChapterDocument.class);
-                docSubquery.select(docRoot.get("documentId"));
+                docSubquery.select(docRoot.get("documentId"))
+                        .where(cb.equal(docRoot.get("status"), DocumentStatus.ACTIVE));
                 if (sourceDocumentRemoved) {
                     predicates.add(cb.and(
                             root.get("sourceDocumentId").isNotNull(),
@@ -297,6 +351,20 @@ public class QuestionService {
                 }
             }
 
+            if (missingExplanation != null) {
+                if (missingExplanation) {
+                    predicates.add(cb.or(
+                            cb.isNull(root.get("explanation")),
+                            cb.equal(cb.trim(root.get("explanation")), "")
+                    ));
+                } else {
+                    predicates.add(cb.and(
+                            cb.isNotNull(root.get("explanation")),
+                            cb.notEqual(cb.trim(root.get("explanation")), "")
+                    ));
+                }
+            }
+
             return cb.and(predicates.toArray(new Predicate[0]));
         };
 
@@ -310,13 +378,28 @@ public class QuestionService {
         Map<Long, QuestionAnswerStats> statsMap = computeAnswerStats(questionIds);
         Map<Long, Long> openReportsMap = computeOpenReportCounts(questionIds);
 
+        List<QuestionOption> allOptions = questionOptionRepository.findByQuestionQuestionIdInOrderByOptionOrderAsc(questionIds);
+        Map<Long, List<QuestionOptionResponse>> optionsMap = new HashMap<>();
+        for (QuestionOption opt : allOptions) {
+            Long qId = opt.getQuestion().getQuestionId();
+            optionsMap.computeIfAbsent(qId, k -> new ArrayList<>())
+                    .add(new QuestionOptionResponse(opt.getOptionId(), opt.getOptionText(), opt.getOptionOrder(), opt.isCorrect()));
+        }
+
         Set<Long> topicIds = questions.stream().map(Question::getTopicId).filter(Objects::nonNull).collect(Collectors.toSet());
         Map<Long, String> topicNames = chapterTopicRepository.findByTopicIdIn(topicIds).stream()
                 .collect(Collectors.toMap(ChapterTopic::getTopicId, ChapterTopic::getName));
 
         Set<Long> docIds = questions.stream().map(Question::getSourceDocumentId).filter(Objects::nonNull).collect(Collectors.toSet());
-        Set<Long> existingDocIds = docIds.isEmpty() ? Set.of() : new HashSet<>(chapterDocumentRepository.findAllById(docIds).stream()
-                .map(ChapterDocument::getDocumentId).toList());
+        Map<Long, ChapterDocument> docMap = docIds.isEmpty() ? Map.of() : chapterDocumentRepository.findAllById(docIds).stream()
+                .collect(Collectors.toMap(ChapterDocument::getDocumentId, d -> d));
+
+        Set<Long> userIds = new HashSet<>();
+        for (Question q : questions) {
+            if (q.getCreatedBy() != null) userIds.add(q.getCreatedBy());
+            if (q.getApprovedBy() != null) userIds.add(q.getApprovedBy());
+        }
+        Map<Long, String> userNames = userLookupService.getUserDisplayNames(userIds);
 
         Set<Long> pageQuizIds = questions.stream().map(Question::getQuizId).collect(Collectors.toSet());
         Map<Long, Quiz> quizMap = quizRepository.findAllById(pageQuizIds).stream()
@@ -337,7 +420,17 @@ public class QuestionService {
                     : null;
             long openReports = openReportsMap.getOrDefault(q.getQuestionId(), 0L);
             String topicName = q.getTopicId() != null ? topicNames.get(q.getTopicId()) : null;
-            boolean docRemoved = q.getSourceDocumentId() != null && !existingDocIds.contains(q.getSourceDocumentId());
+
+            ChapterDocument doc = q.getSourceDocumentId() != null ? docMap.get(q.getSourceDocumentId()) : null;
+            boolean docRemoved = q.getSourceDocumentId() != null && (doc == null || doc.getStatus() == DocumentStatus.REMOVED);
+            QuestionSummaryResponse.SourceDocumentInfo docInfo = null;
+            if (q.getSourceDocumentId() != null) {
+                if (doc != null) {
+                    docInfo = new QuestionSummaryResponse.SourceDocumentInfo(doc.getDocumentId(), doc.getDisplayName(), doc.getStatus());
+                } else {
+                    docInfo = new QuestionSummaryResponse.SourceDocumentInfo(q.getSourceDocumentId(), "Unknown Document", DocumentStatus.REMOVED);
+                }
+            }
 
             Quiz quiz = quizMap.get(q.getQuizId());
             Long chId = quiz != null ? quiz.getChapterId() : null;
@@ -346,6 +439,9 @@ public class QuestionService {
             Long subId = cs != null ? cs.subjectId() : null;
             SubjectLookupService.SubjectBasicInfo subInfo = subId != null ? subjectMap.get(subId) : null;
             String subName = subInfo != null ? subInfo.name() : null;
+
+            List<QuestionOptionResponse> qOptions = optionsMap.getOrDefault(q.getQuestionId(), List.of());
+            boolean hasRecordedAnswers = answerCount > 0;
 
             return new QuestionSummaryResponse(
                     q.getQuestionId(),
@@ -356,17 +452,28 @@ public class QuestionService {
                     q.getTopicId(),
                     topicName,
                     q.getQuestionText(),
+                    q.getExplanation(),
                     q.getDifficulty(),
                     q.getLanguage(),
                     q.getStatus(),
                     q.getSource(),
                     q.getSourceDocumentId(),
                     docRemoved,
-                    q.getOptions().size(),
+                    docInfo,
+                    q.getSourceExcerpt(),
+                    q.getGenerationJobId(),
+                    q.getCreatedBy(),
+                    userNames.get(q.getCreatedBy()),
+                    q.getCreatedAt(),
+                    q.getApprovedBy(),
+                    userNames.get(q.getApprovedBy()),
+                    q.getApprovedAt(),
+                    qOptions.size(),
+                    qOptions,
                     answerCount,
                     correctRate,
                     openReports,
-                    q.getCreatedAt(),
+                    hasRecordedAnswers,
                     q.getUpdatedAt()
             );
         }).toList();
@@ -394,7 +501,9 @@ public class QuestionService {
             topicName = chapterTopicRepository.findById(q.getTopicId()).map(ChapterTopic::getName).orElse(null);
         }
 
-        boolean docRemoved = q.getSourceDocumentId() != null && !chapterDocumentRepository.existsById(q.getSourceDocumentId());
+        boolean docRemoved = q.getSourceDocumentId() != null
+                && (!chapterDocumentRepository.existsById(q.getSourceDocumentId())
+                || chapterDocumentRepository.findById(q.getSourceDocumentId()).map(d -> d.getStatus() == DocumentStatus.REMOVED).orElse(true));
 
         Set<Long> userIds = new HashSet<>();
         if (q.getCreatedBy() != null) userIds.add(q.getCreatedBy());
@@ -521,6 +630,7 @@ public class QuestionService {
         Question saved = questionRepository.save(question);
 
         if (textChanged || optionsChanged) {
+            aiExplanationCacheRepository.deleteByQuestionId(questionId);
             eventPublisher.publishEvent(new QuestionContentChangedEvent(questionId));
         }
 
@@ -583,6 +693,194 @@ public class QuestionService {
 
         Question saved = questionRepository.save(question);
         return getQuestionDetail(saved.getQuestionId());
+    }
+
+    public QuestionDetailResponse approveQuestion(Long questionId, Long adminUserId) {
+        Question question = questionRepository.findById(questionId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Question not found: " + questionId));
+        if (question.getStatus() == QuestionStatus.APPROVED) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "already approved");
+        }
+        if (question.getStatus() == QuestionStatus.ARCHIVED) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "archived question must be restored first");
+        }
+        return updateQuestionStatus(questionId, QuestionStatus.APPROVED, adminUserId);
+    }
+
+    public QuestionDetailResponse archiveQuestion(Long questionId, Long adminUserId) {
+        Question question = questionRepository.findById(questionId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Question not found: " + questionId));
+        if (question.getStatus() == QuestionStatus.ARCHIVED) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "already archived");
+        }
+        return updateQuestionStatus(questionId, QuestionStatus.ARCHIVED, adminUserId);
+    }
+
+    public QuestionDetailResponse restoreQuestion(Long questionId, Long adminUserId) {
+        Question question = questionRepository.findById(questionId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Question not found: " + questionId));
+        if (question.getStatus() != QuestionStatus.ARCHIVED) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "Only ARCHIVED questions can be restored to PENDING (current status: " + question.getStatus() + ")");
+        }
+        return updateQuestionStatus(questionId, QuestionStatus.PENDING, adminUserId);
+    }
+
+    public QuestionDetailResponse patchQuestion(Long questionId, QuestionPatchRequest request, Long adminUserId) {
+        Question question = questionRepository.findById(questionId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Question not found: " + questionId));
+        Quiz quiz = quizRepository.findById(question.getQuizId())
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Quiz not found for question"));
+
+        if (request.topicId() != null) {
+            verifyTopicBelongsToChapter(request.topicId(), quiz.getChapterId());
+            if (question.getStatus() == QuestionStatus.APPROVED) {
+                ChapterTopic topic = chapterTopicRepository.findById(request.topicId()).orElse(null);
+                if (topic == null || topic.getStatus() != TopicStatus.ACTIVE) {
+                    throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Approval precondition failed: Assigned topic is INACTIVE");
+                }
+            }
+            question.setTopicId(request.topicId());
+        }
+
+        if (request.difficulty() != null) {
+            question.setDifficulty(request.difficulty());
+        }
+
+        Question saved = questionRepository.save(question);
+        return getQuestionDetail(saved.getQuestionId());
+    }
+
+    public BulkApproveResponse bulkApprove(BulkQuestionActionRequest request, Long adminUserId) {
+        if (request == null || request.ids() == null || request.ids().isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Question IDs list cannot be empty");
+        }
+        if (request.ids().size() > 200) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Maximum 200 question IDs per request");
+        }
+
+        List<Long> approved = new ArrayList<>();
+        List<BulkApproveResponse.SkippedItem> skipped = new ArrayList<>();
+
+        for (Long id : request.ids()) {
+            String errorReason = approveSingleInNewTx(id, adminUserId);
+            if (errorReason == null) {
+                approved.add(id);
+            } else {
+                skipped.add(new BulkApproveResponse.SkippedItem(id, errorReason));
+            }
+        }
+
+        return new BulkApproveResponse(approved, skipped);
+    }
+
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    public String approveSingleInNewTx(Long questionId, Long adminUserId) {
+        Optional<Question> opt = questionRepository.findById(questionId);
+        if (opt.isEmpty()) {
+            return "not found";
+        }
+        Question q = opt.get();
+        if (q.getStatus() == QuestionStatus.APPROVED) {
+            return "already approved";
+        }
+        if (q.getStatus() == QuestionStatus.ARCHIVED) {
+            return "archived question must be restored first";
+        }
+        if (q.getQuestionText() == null || q.getQuestionText().trim().isBlank()) {
+            return "blank text";
+        }
+        if (q.getOptions() == null || q.getOptions().size() < 2) {
+            return "fewer than 2 options";
+        }
+        for (QuestionOption o : q.getOptions()) {
+            if (o.getOptionText() == null || o.getOptionText().trim().isBlank()) {
+                return "blank text";
+            }
+        }
+        long correctCount = q.getOptions().stream().filter(QuestionOption::isCorrect).count();
+        if (correctCount != 1) {
+            return "missing correct option";
+        }
+        if (q.getTopicId() == null) {
+            return "inactive topic";
+        }
+        Optional<Quiz> quizOpt = quizRepository.findById(q.getQuizId());
+        if (quizOpt.isEmpty()) {
+            return "quiz not found";
+        }
+        Optional<ChapterTopic> topicOpt = chapterTopicRepository.findByTopicIdAndChapterId(q.getTopicId(), quizOpt.get().getChapterId());
+        if (topicOpt.isEmpty() || topicOpt.get().getStatus() != TopicStatus.ACTIVE) {
+            return "inactive topic";
+        }
+        if (q.getDifficulty() == null) {
+            return "missing difficulty";
+        }
+        if (q.getLanguage() == null || q.getLanguage().trim().isBlank()) {
+            return "missing language";
+        }
+
+        try {
+            q.setStatus(QuestionStatus.APPROVED);
+            q.setApprovedBy(adminUserId);
+            q.setApprovedAt(OffsetDateTime.now());
+            questionRepository.save(q);
+
+            List<QuestionReport> openReports = questionReportRepository.findByQuestionIdAndStatus(questionId, QuestionReportStatus.OPEN);
+            for (QuestionReport report : openReports) {
+                report.setStatus(QuestionReportStatus.RESOLVED);
+                report.setResolvedBy(adminUserId);
+                report.setResolvedAt(OffsetDateTime.now());
+            }
+            questionReportRepository.saveAll(openReports);
+            return null; // success
+        } catch (Exception e) {
+            return e.getMessage() != null ? e.getMessage() : "Approval failed";
+        }
+    }
+
+    public BulkArchiveResponse bulkArchive(BulkQuestionActionRequest request, Long adminUserId) {
+        if (request == null || request.ids() == null || request.ids().isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Question IDs list cannot be empty");
+        }
+        if (request.ids().size() > 200) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Maximum 200 question IDs per request");
+        }
+
+        List<Long> archived = new ArrayList<>();
+        List<BulkArchiveResponse.SkippedItem> skipped = new ArrayList<>();
+
+        for (Long id : request.ids()) {
+            String errorReason = archiveSingleInNewTx(id, adminUserId);
+            if (errorReason == null) {
+                archived.add(id);
+            } else {
+                skipped.add(new BulkArchiveResponse.SkippedItem(id, errorReason));
+            }
+        }
+
+        return new BulkArchiveResponse(archived, skipped);
+    }
+
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    public String archiveSingleInNewTx(Long questionId, Long adminUserId) {
+        Optional<Question> opt = questionRepository.findById(questionId);
+        if (opt.isEmpty()) {
+            return "not found";
+        }
+        Question q = opt.get();
+        if (q.getStatus() == QuestionStatus.ARCHIVED) {
+            return "already archived";
+        }
+        try {
+            q.setStatus(QuestionStatus.ARCHIVED);
+            q.setApprovedBy(null);
+            q.setApprovedAt(null);
+            questionRepository.save(q);
+            return null; // success
+        } catch (Exception e) {
+            return e.getMessage() != null ? e.getMessage() : "Archive failed";
+        }
     }
 
     public BulkStatusResponse bulkUpdateStatus(BulkStatusRequest request, Long adminUserId) {
@@ -722,5 +1020,108 @@ public class QuestionService {
             map.put(c.questionId(), c.openReportCount());
         }
         return map;
+    }
+
+    @Transactional(readOnly = true)
+    public ExplanationSuggestionResponse generateExplanationSuggestion(Long questionId, Long adminUserId) {
+        Question question = questionRepository.findById(questionId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Question not found: " + questionId));
+        List<QuestionOption> options = questionOptionRepository.findByQuestionQuestionIdOrderByOptionOrderAsc(questionId);
+        String suggestion = generateExplanationText(question, options, adminUserId);
+        return new ExplanationSuggestionResponse(suggestion);
+    }
+
+    public BulkExplanationResponse bulkGenerateExplanations(BulkExplanationRequest request, Long adminUserId) {
+        if (request == null || request.ids() == null || request.ids().isEmpty()) {
+            return new BulkExplanationResponse(List.of(), List.of());
+        }
+        if (request.ids().size() > 50) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Maximum 50 question IDs allowed per bulk request");
+        }
+
+        List<Long> updated = new ArrayList<>();
+        List<BulkExplanationResponse.SkippedQuestion> skipped = new ArrayList<>();
+
+        for (Long qId : request.ids()) {
+            if (qId == null) continue;
+            Optional<Question> optQuestion = questionRepository.findById(qId);
+            if (optQuestion.isEmpty()) {
+                skipped.add(new BulkExplanationResponse.SkippedQuestion(qId, "Question not found"));
+                continue;
+            }
+            Question question = optQuestion.get();
+            if (question.getStatus() != QuestionStatus.PENDING) {
+                skipped.add(new BulkExplanationResponse.SkippedQuestion(qId, "Only PENDING questions can be processed"));
+                continue;
+            }
+            if (question.getExplanation() != null && !question.getExplanation().isBlank()) {
+                skipped.add(new BulkExplanationResponse.SkippedQuestion(qId, "Explanation already present"));
+                continue;
+            }
+
+            List<QuestionOption> options = questionOptionRepository.findByQuestionQuestionIdOrderByOptionOrderAsc(qId);
+            try {
+                String explanationText = generateExplanationText(question, options, adminUserId);
+                question.setExplanation(explanationText);
+                questionRepository.save(question);
+                updated.add(qId);
+            } catch (Exception e) {
+                skipped.add(new BulkExplanationResponse.SkippedQuestion(qId, "Generation failed: " + e.getMessage()));
+            }
+        }
+
+        return new BulkExplanationResponse(updated, skipped);
+    }
+
+    private String generateExplanationText(Question question, List<QuestionOption> options, Long adminUserId) {
+        String systemPrompt = """
+            You are an expert curriculum assistant for Sri Lankan G.C.E. Advanced Level examinations.
+            Generate a clear, accurate, and educational explanation for the given multiple-choice question.
+            Instructions:
+            - Explain clearly why the correct option is right.
+            - Briefly explain why each of the other options is incorrect or suboptimal.
+            - Ground the explanation in the provided question, options, and source excerpt (if available).
+            - Plain text only. Do NOT use markdown links, formatting gimmicks, or HTML tags.
+            - Maximum 1200 characters.
+            - Output MUST be a JSON object with a single key "suggestion" containing the explanation text.
+            """;
+
+        StringBuilder untrustedSb = new StringBuilder();
+        untrustedSb.append("Question: ").append(question.getQuestionText()).append("\n");
+        if (question.getLanguage() != null) {
+            untrustedSb.append("Language: ").append(question.getLanguage()).append("\n");
+        }
+        if (question.getSourceExcerpt() != null && !question.getSourceExcerpt().isBlank()) {
+            untrustedSb.append("Source Excerpt: ").append(question.getSourceExcerpt()).append("\n");
+        }
+        untrustedSb.append("Options:\n");
+        for (QuestionOption opt : options) {
+            untrustedSb.append("- ").append(opt.getOptionText())
+                    .append(opt.isCorrect() ? " (Correct Answer)" : "")
+                    .append("\n");
+        }
+
+        ExplanationSuggestionResponse aiResponse = aiService.callForJson(
+                AiFeature.EXPLANATION_GENERATION,
+                adminUserId,
+                systemPrompt,
+                untrustedSb.toString(),
+                new AiCallOptions(600, Duration.ofSeconds(20)),
+                ExplanationSuggestionResponse.class,
+                resp -> {
+                    if (resp == null || resp.suggestion() == null || resp.suggestion().isBlank()) {
+                        throw new IllegalArgumentException("AI returned an empty explanation suggestion.");
+                    }
+                }
+        );
+
+        String cleanSuggestion = aiResponse.suggestion()
+                .replaceAll("<[^>]*>", "")
+                .replaceAll("\\[([^\\]]+)\\]\\([^)]+\\)", "$1")
+                .trim();
+        if (cleanSuggestion.length() > 1200) {
+            cleanSuggestion = cleanSuggestion.substring(0, 1200).trim();
+        }
+        return cleanSuggestion;
     }
 }

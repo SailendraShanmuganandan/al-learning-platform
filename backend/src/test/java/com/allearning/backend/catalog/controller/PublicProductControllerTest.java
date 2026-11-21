@@ -132,7 +132,7 @@ class PublicProductControllerTest {
                 ProductType.VIDEO,
                 BigDecimal.valueOf(999.00), null,
                 null, null,
-                3600, 2
+                3600, false, 2
         );
         when(catalogService.listPublicProducts(any(), any(), any(), any(), any(), any()))
                 .thenReturn(new PageImpl<>(List.of(summary)));
@@ -164,7 +164,8 @@ class PublicProductControllerTest {
                 BigDecimal.valueOf(999.00), null,
                 List.of(),
                 null, null,
-                3600, "Detailed video description"
+                3600, "Detailed video description",
+                false, null, null
         );
         when(catalogService.getPublicProductBySlug(eq("physics-video"))).thenReturn(detail);
 
@@ -235,7 +236,8 @@ class PublicProductControllerTest {
     void getProductBySlug_noAuth_returns200() throws Exception {
         PublicProductDetailResponse detail = new PublicProductDetailResponse(
                 1L, "A Note", "a-note", "desc", ProductType.PHYSICAL_NOTE,
-                BigDecimal.TEN, null, List.of(), 100, true, null, null
+                BigDecimal.TEN, null, List.of(), 100, true, null, null,
+                false, null, null
         );
         when(catalogService.getPublicProductBySlug(eq("a-note"))).thenReturn(detail);
 

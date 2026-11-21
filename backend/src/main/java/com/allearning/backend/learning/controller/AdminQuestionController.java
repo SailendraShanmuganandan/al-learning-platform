@@ -49,11 +49,12 @@ public class AdminQuestionController {
             @RequestParam(required = false) Boolean sourceDocumentRemoved,
             @RequestParam(required = false) Long sourceDocumentId,
             @RequestParam(required = false) Long generationJobId,
+            @RequestParam(required = false) Boolean missingExplanation,
             @PageableDefault(size = 20) @SortDefault(sort = "createdAt", direction = Sort.Direction.DESC) Pageable pageable
     ) {
         return ResponseEntity.ok(questionService.getQuestions(
                 chapterId, subjectId, quizId, topicId, status, difficulty, language, source, search,
-                reported, lowCorrectRate, sourceDocumentRemoved, sourceDocumentId, generationJobId, pageable
+                reported, lowCorrectRate, sourceDocumentRemoved, sourceDocumentId, generationJobId, missingExplanation, pageable
         ));
     }
 
@@ -72,11 +73,12 @@ public class AdminQuestionController {
             @RequestParam(required = false) Boolean sourceDocumentRemoved,
             @RequestParam(required = false) Long sourceDocumentId,
             @RequestParam(required = false) Long generationJobId,
+            @RequestParam(required = false) Boolean missingExplanation,
             @PageableDefault(size = 20) @SortDefault(sort = "createdAt", direction = Sort.Direction.DESC) Pageable pageable
     ) {
         return ResponseEntity.ok(questionService.getQuestions(
                 chapterId, quizId, topicId, status, difficulty, language, source, search,
-                reported, lowCorrectRate, sourceDocumentRemoved, sourceDocumentId, generationJobId, pageable
+                reported, lowCorrectRate, sourceDocumentRemoved, sourceDocumentId, generationJobId, missingExplanation, pageable
         ));
     }
 
@@ -106,6 +108,61 @@ public class AdminQuestionController {
         return ResponseEntity.ok(questionService.updateQuestion(id, request, adminUserId));
     }
 
+    @PatchMapping("/questions/{id}")
+    public ResponseEntity<QuestionDetailResponse> patchQuestion(
+            @PathVariable Long id,
+            @RequestBody QuestionPatchRequest request,
+            Authentication authentication
+    ) {
+        Long adminUserId = extractAdminUserId(authentication);
+        return ResponseEntity.ok(questionService.patchQuestion(id, request, adminUserId));
+    }
+
+    @PostMapping("/questions/{id}/approve")
+    public ResponseEntity<QuestionDetailResponse> approveQuestion(
+            @PathVariable Long id,
+            Authentication authentication
+    ) {
+        Long adminUserId = extractAdminUserId(authentication);
+        return ResponseEntity.ok(questionService.approveQuestion(id, adminUserId));
+    }
+
+    @PostMapping("/questions/{id}/archive")
+    public ResponseEntity<QuestionDetailResponse> archiveQuestion(
+            @PathVariable Long id,
+            Authentication authentication
+    ) {
+        Long adminUserId = extractAdminUserId(authentication);
+        return ResponseEntity.ok(questionService.archiveQuestion(id, adminUserId));
+    }
+
+    @PostMapping("/questions/{id}/restore")
+    public ResponseEntity<QuestionDetailResponse> restoreQuestion(
+            @PathVariable Long id,
+            Authentication authentication
+    ) {
+        Long adminUserId = extractAdminUserId(authentication);
+        return ResponseEntity.ok(questionService.restoreQuestion(id, adminUserId));
+    }
+
+    @PostMapping("/questions/bulk-approve")
+    public ResponseEntity<BulkApproveResponse> bulkApprove(
+            @RequestBody BulkQuestionActionRequest request,
+            Authentication authentication
+    ) {
+        Long adminUserId = extractAdminUserId(authentication);
+        return ResponseEntity.ok(questionService.bulkApprove(request, adminUserId));
+    }
+
+    @PostMapping("/questions/bulk-archive")
+    public ResponseEntity<BulkArchiveResponse> bulkArchive(
+            @RequestBody BulkQuestionActionRequest request,
+            Authentication authentication
+    ) {
+        Long adminUserId = extractAdminUserId(authentication);
+        return ResponseEntity.ok(questionService.bulkArchive(request, adminUserId));
+    }
+
     @PatchMapping("/questions/{id}/status")
     public ResponseEntity<QuestionDetailResponse> updateQuestionStatus(
             @PathVariable Long id,
@@ -123,6 +180,24 @@ public class AdminQuestionController {
     ) {
         Long adminUserId = extractAdminUserId(authentication);
         return ResponseEntity.ok(questionService.bulkUpdateStatus(request, adminUserId));
+    }
+
+    @PostMapping("/questions/{id}/generate-explanation")
+    public ResponseEntity<ExplanationSuggestionResponse> generateExplanation(
+            @PathVariable Long id,
+            Authentication authentication
+    ) {
+        Long adminUserId = extractAdminUserId(authentication);
+        return ResponseEntity.ok(questionService.generateExplanationSuggestion(id, adminUserId));
+    }
+
+    @PostMapping("/questions/bulk-generate-explanations")
+    public ResponseEntity<BulkExplanationResponse> bulkGenerateExplanations(
+            @Valid @RequestBody BulkExplanationRequest request,
+            Authentication authentication
+    ) {
+        Long adminUserId = extractAdminUserId(authentication);
+        return ResponseEntity.ok(questionService.bulkGenerateExplanations(request, adminUserId));
     }
 
     private Long extractAdminUserId(Authentication authentication) {

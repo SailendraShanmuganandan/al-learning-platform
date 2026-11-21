@@ -32,6 +32,10 @@ import ClassDetailPage from './features/classes/ClassDetailPage';
 import AnnouncementsPage from './features/communication/AnnouncementsPage';
 import AnnouncementDetailPage from './features/communication/AnnouncementDetailPage';
 import ContactPage from './features/communication/ContactPage';
+import PrivacyPolicyPage from './features/policies/PrivacyPolicyPage';
+import TermsOfServicePage from './features/policies/TermsOfServicePage';
+import ReturnsPolicyPage from './features/policies/ReturnsPolicyPage';
+import DeliveryPolicyPage from './features/policies/DeliveryPolicyPage';
 
 // Student / protected pages
 import DashboardPage from './features/dashboard/DashboardPage';
@@ -74,11 +78,17 @@ import AdminAnnouncementsPage from './features/admin/communication/AdminAnnounce
 import AdminContactMessagesPage from './features/admin/communication/AdminContactMessagesPage';
 import AdminQuizzesPage from './features/learning-admin/pages/AdminQuizzesPage';
 import AdminQuestionBankPage from './features/learning-admin/pages/AdminQuestionBankPage';
+import AdminQuestionReviewPage from './features/learning-admin/pages/AdminQuestionReviewPage';
 import AdminQuestionFormPage from './features/learning-admin/pages/AdminQuestionFormPage';
 import AdminQuestionReportsPage from './features/learning-admin/pages/AdminQuestionReportsPage';
 import AdminLearningOverviewPage from './features/learning-admin/pages/AdminLearningOverviewPage';
 import AdminChapterAnalyticsPage from './features/learning-admin/pages/AdminChapterAnalyticsPage';
 import AdminStudentLearningPage from './features/learning-admin/pages/AdminStudentLearningPage';
+import AdminUsersPage from './features/admin/users/AdminUsersPage';
+import AdminChapterTopicsPage from './features/admin/chapters/AdminChapterTopicsPage';
+import AdminAiUsagePage from './features/admin/ai/AdminAiUsagePage';
+import AdminAiGenerationPage from './features/admin/ai/AdminAiGenerationPage';
+import AdminChapterDocumentsPage from './features/admin/documents/AdminChapterDocumentsPage';
 
 export default function App() {
   return (
@@ -109,6 +119,10 @@ export default function App() {
               <Route path="/announcements/:id" element={<AnnouncementDetailPage />} />
               <Route path="/contact" element={<ContactPage />} />
               <Route path="/about" element={<AboutPage />} />
+              <Route path="/privacy" element={<PrivacyPolicyPage />} />
+              <Route path="/terms" element={<TermsOfServicePage />} />
+              <Route path="/returns" element={<ReturnsPolicyPage />} />
+              <Route path="/delivery" element={<DeliveryPolicyPage />} />
             </Route>
 
             {/* Protected student routes */}
@@ -120,7 +134,6 @@ export default function App() {
                 {/* Profile & Account */}
                 <Route path="/profile" element={<ProfilePage />} />
                 <Route path="/addresses" element={<AddressesPage />} />
-                <Route path="/account-settings" element={<ComingSoonPage />} />
 
                 {/* Shopping */}
                 <Route path="/cart" element={<CartPage />} />
@@ -191,15 +204,15 @@ export default function App() {
                 <Route path="/admin/learning-analytics" element={<AdminLearningOverviewPage />} />
                 <Route path="/admin/learning-analytics/chapters/:chapterId" element={<AdminChapterAnalyticsPage />} />
                 <Route path="/admin/learning-analytics/students/:userId" element={<AdminStudentLearningPage />} />
-                {/* ComingSoon admin placeholders */}
-                <Route path="/admin/users" element={<ComingSoonPage />} />
-                <Route path="/admin/question-review" element={<ComingSoonPage />} />
-                <Route path="/admin/chapter-topics" element={<ComingSoonPage />} />
-                <Route path="/admin/chapter-documents" element={<ComingSoonPage />} />
-                <Route path="/admin/ai-generation" element={<ComingSoonPage />} />
-                <Route path="/admin/ai-usage" element={<ComingSoonPage />} />
+                <Route path="/admin/users" element={<AdminUsersPage />} />
+                <Route path="/admin/chapter-topics" element={<AdminChapterTopicsPage />} />
+
+                {/* Admin question review */}
+                <Route path="/admin/question-review" element={<AdminQuestionReviewPage />} />
+                <Route path="/admin/chapter-documents" element={<AdminChapterDocumentsPage />} />
+                <Route path="/admin/ai-generation" element={<AdminAiGenerationPage />} />
+                <Route path="/admin/ai-usage" element={<AdminAiUsagePage />} />
                 <Route path="/admin/chat-review" element={<ComingSoonPage />} />
-                <Route path="/admin/settings" element={<ComingSoonPage />} />
               </Route>
             </Route>
 

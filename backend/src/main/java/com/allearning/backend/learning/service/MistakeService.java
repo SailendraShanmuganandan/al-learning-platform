@@ -203,7 +203,8 @@ public class MistakeService {
                     topicName,
                     record.getStatus(),
                     record.getCorrectStreak(),
-                    record.getLastAnsweredAt()
+                    record.getLastAnsweredAt(),
+                    q.getExplanation()
             ));
         }
 
