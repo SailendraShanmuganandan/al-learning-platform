@@ -1,13 +1,22 @@
-export const siteConfig = {
-  companyName: "AL Learning Platform (Pvt) Ltd",
-  registrationNumber: "PV00298412",
-  physicalAddress: "Level 4, Access Towers, Union Place, Colombo 02, Sri Lanka",
-  supportEmail: "support@allearning.lk",
-  supportPhone: "+94 11 234 5678",
-  supportWhatsapp: "+94 77 123 4567",
+export interface SiteConfig {
+  companyName: string;
+  registrationNumber?: string;
+  physicalAddress?: string;
+  supportEmail: string;
+  supportPhone: string;
+  supportWhatsapp?: string;
+  termsVersion: string;
+  termsEffectiveDate: string;
+  deliveryPartner?: string;
+  returnsWindowDays: number;
+}
+
+export const siteConfig: SiteConfig = {
+  companyName: "Sharvith Academy",
+  supportEmail: "sailendraoffl@gmail.com",
+  supportPhone: "+94765432658",
+  supportWhatsapp: "+94723656508",
   termsVersion: "1.0",
-  termsEffectiveDate: "November 2026",
-  deliveryTimeline: "2-5 business days across Sri Lanka",
-  deliveryPartner: "Domestic Express Courier Service",
-  returnsWindowDays: 7,
+  termsEffectiveDate: "November 26, 2026 (valid for 10 years)",
+  returnsWindowDays: 3,
 };

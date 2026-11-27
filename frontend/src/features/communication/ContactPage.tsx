@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import { PageContainer } from '../../components/layout/PageContainer';
 import { PageHeader } from '../../components/layout/PageHeader';
+import { siteConfig } from '../../config/siteConfig';
 
 const phoneRegex = /^\+[1-9]\d{6,14}$|^$/;
 
@@ -148,7 +149,7 @@ export default function ContactPage() {
               </div>
               <div>
                 <p className="font-semibold text-foreground">Direct Email</p>
-                <p>support@allearning.lk</p>
+                <p>{siteConfig.supportEmail}</p>
               </div>
             </div>
 
@@ -158,7 +159,7 @@ export default function ContactPage() {
               </div>
               <div>
                 <p className="font-semibold text-foreground">Hotline</p>
-                <p>+94 11 234 5678 (Mon–Sat, 8am–6pm)</p>
+                <p>{siteConfig.supportPhone} (Mon–Sat, 8am–6pm)</p>
               </div>
             </div>
           </div>

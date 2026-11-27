@@ -26,6 +26,9 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.context.WebApplicationContext;
 
 import java.time.OffsetDateTime;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
 
 import static org.hamcrest.Matchers.*;
 import static org.junit.jupiter.api.Assertions.*;
@@ -181,6 +184,60 @@ public class LearningPhase6StabilizationIntegrationTest {
         mvc.perform(post("/api/me/study-sessions/" + id + "/abandon").header("Authorization", bearer(verifiedToken)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("ABANDONED"));
+    }
+
+    @Test
+    void studySessionStartAnswerFinishScoresAndRecordsMistakes() throws Exception {
+        for (int i = 1; i <= 10; i++) approvedQuestion("Study Lifecycle " + i);
+
+        MvcResult created = mvc.perform(post("/api/me/study-sessions")
+                        .header("Authorization", bearer(verifiedToken))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"durationMinutes\":10,\"subjectId\":" + subject.getSubjectId()
+                                + ",\"chapterId\":" + chapter.getChapterId() + ",\"language\":\"EN\"}"))
+                .andExpect(status().isCreated())
+                .andReturn();
+        var sessionNode = mapper.readTree(created.getResponse().getContentAsString());
+        long sessionId = sessionNode.get("sessionId").asLong();
+        long attemptId = sessionNode.get("attemptId").asLong();
+
+        // Fetch attempt questions and answer the first one incorrectly, rest correctly
+        MvcResult attemptRes = mvc.perform(get("/api/quiz-attempts/" + attemptId)
+                        .header("Authorization", bearer(verifiedToken)))
+                .andExpect(status().isOk())
+                .andReturn();
+        var questionsNode = mapper.readTree(attemptRes.getResponse().getContentAsString()).get("questions");
+        assertTrue(questionsNode.isArray() && questionsNode.size() >= 1);
+
+        List<Map<String, Object>> answersPayload = new ArrayList<>();
+        for (int i = 0; i < questionsNode.size(); i++) {
+            var qNode = questionsNode.get(i);
+            long qId = qNode.get("questionId").asLong();
+            var opts = qNode.get("options");
+            // Option 0 is "Correct" ("A" / isCorrect=true), Option 1 is "Wrong"
+            long chosenOptId = (i == 0) ? opts.get(1).get("optionId").asLong() : opts.get(0).get("optionId").asLong();
+            answersPayload.add(Map.of("questionId", qId, "selectedOptionId", chosenOptId));
+        }
+
+        mvc.perform(post("/api/quiz-attempts/" + attemptId + "/submit")
+                        .header("Authorization", bearer(verifiedToken))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(mapper.writeValueAsString(Map.of("answers", answersPayload))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("COMPLETED"))
+                .andExpect(jsonPath("$.score").value(questionsNode.size() - 1))
+                .andExpect(jsonPath("$.totalMarks").value(questionsNode.size()));
+
+        // Study session should now be COMPLETED and mistake recorded
+        mvc.perform(get("/api/me/study-sessions/" + sessionId)
+                        .header("Authorization", bearer(verifiedToken)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("COMPLETED"));
+
+        mvc.perform(get("/api/me/mistakes")
+                        .header("Authorization", bearer(verifiedToken)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalElements", greaterThanOrEqualTo(1)));
     }
 
     @Test

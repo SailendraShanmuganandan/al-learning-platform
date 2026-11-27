@@ -1,0 +1,9 @@
+{
+	email {$ACME_EMAIL}
+}
+
+{$DOMAIN} {
+	# Caddy -> nginx (frontend) -> backend
+	# Caddy automatically sets X-Forwarded-For, X-Forwarded-Proto, and Host
+	reverse_proxy frontend:80
+}

@@ -45,10 +45,10 @@ export function ExplainMyMistakeSlot({
       const res = await getMistakeExplanation(questionId, selectedOptionId);
       setData(res);
     } catch (err: unknown) {
-      const e = err as { status?: number; error?: string; message?: string };
+      const e = err as { status?: number; error?: string; code?: string; message?: string };
       if (e?.status === 429) {
         setError(e.message || 'Daily AI rate limit reached. Please check back later.');
-      } else if (e?.status === 503 || e?.error === 'AI_UNAVAILABLE') {
+      } else if (e?.status === 503 || e?.error === 'AI_UNAVAILABLE' || e?.error === 'AI_DISABLED' || e?.code === 'AI_DISABLED') {
         setError('AI explanation service is temporarily unavailable. Please refer to the correct answer and standard explanation above.');
       } else if (e?.error === 'EMAIL_NOT_VERIFIED') {
         setError('Please verify your email address to use AI mistake explanations.');

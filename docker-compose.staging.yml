@@ -30,7 +30,12 @@ services:
       DB_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB:-al_learning}
       DB_USERNAME: ${POSTGRES_USER:-al_admin}
       DB_PASSWORD: ${POSTGRES_PASSWORD}
+      JWT_SECRET: ${JWT_SECRET}
       STORAGE_VIDEO_NOTES_DIR: /app/uploads/video-notes
+      # Caddy -> nginx -> backend = 2 hops
+      TRUSTED_PROXY_HOPS: ${TRUSTED_PROXY_HOPS:-2}
+      DELIVERY_FLAT_FEE: ${DELIVERY_FLAT_FEE:-350.00}
+      DELIVERY_FREE_THRESHOLD: ${DELIVERY_FREE_THRESHOLD:-0.00}
     volumes:
       - video_notes:/app/uploads/video-notes
     depends_on:
@@ -55,15 +60,34 @@ services:
     depends_on:
       backend:
         condition: service_healthy
-    ports:
-      - "80:80"
+    # Frontend port is strictly internal; Caddy is the only service publishing host ports
     healthcheck:
-      test: ["CMD-SHELL", "wget -qO- http://localhost:80/ || exit 1"]
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:80/ || exit 1"]
       interval: 30s
       timeout: 5s
       retries: 3
     restart: unless-stopped
 
+  caddy:
+    image: caddy:2-alpine
+    container_name: al_caddy_staging
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      DOMAIN: ${DOMAIN:-localhost}
+      ACME_EMAIL: ${ACME_EMAIL:-admin@example.com}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      frontend:
+        condition: service_healthy
+    restart: unless-stopped
+
 volumes:
   pgdata:
   video_notes:
+  caddy_data:
+  caddy_config:

@@ -9,7 +9,6 @@ import AuthLayout from './components/layout/AuthLayout';
 import SiteLayout from './components/layout/SiteLayout';
 import StudentLayout from './components/layout/StudentLayout';
 import AdminLayout from './features/admin/AdminLayout';
-import { ComingSoonPage } from './components/layout/ComingSoonPage';
 import NotFoundPage from './components/layout/NotFoundPage';
 
 // Auth pages
@@ -170,9 +169,6 @@ export default function App() {
                 <Route path="/learning/study" element={<StudentStudySessionStartPage />} />
                 <Route path="/learning/assessments/overall" element={<StudentOverallQuizPage />} />
                 <Route path="/learning/assessments/diagnostic" element={<StudentDiagnosticPage />} />
-
-                {/* ComingSoon placeholders */}
-                <Route path="/chat-history" element={<ComingSoonPage />} />
               </Route>
             </Route>
 
@@ -212,7 +208,6 @@ export default function App() {
                 <Route path="/admin/chapter-documents" element={<AdminChapterDocumentsPage />} />
                 <Route path="/admin/ai-generation" element={<AdminAiGenerationPage />} />
                 <Route path="/admin/ai-usage" element={<AdminAiUsagePage />} />
-                <Route path="/admin/chat-review" element={<ComingSoonPage />} />
               </Route>
             </Route>
 

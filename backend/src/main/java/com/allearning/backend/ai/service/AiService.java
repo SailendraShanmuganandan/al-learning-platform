@@ -159,6 +159,11 @@ public class AiService {
             String rawOutput = call(feature, userIdOrNull, systemPrompt, untrustedContent, options);
             T parsed = parseAndValidate(rawOutput, targetType, validator);
             return parsed;
+        } catch (AiUnavailableException e) {
+            if ("AI_DISABLED".equals(e.getErrorCode()) || "AI_DAILY_CAP_REACHED".equals(e.getErrorCode())) {
+                throw e;
+            }
+            log.warn("Structured AI output attempt 1 failed: {}. Retrying once...", e.getMessage());
         } catch (Exception firstAttemptError) {
             log.warn("Structured AI output attempt 1 failed: {}. Retrying once...", firstAttemptError.getMessage());
         }
@@ -170,6 +175,8 @@ public class AiService {
 
             String rawRetry = call(feature, userIdOrNull, retrySystemPrompt, untrustedContent, options);
             return parseAndValidate(rawRetry, targetType, validator);
+        } catch (AiUnavailableException e) {
+            throw e;
         } catch (Exception secondAttemptError) {
             log.warn("Structured AI output attempt 2 failed: {}", secondAttemptError.getMessage());
             throw new AiUnavailableException("AI returned invalid structured output after retry.", secondAttemptError);
@@ -191,6 +198,11 @@ public class AiService {
         try {
             String rawOutput = call(feature, userIdOrNull, systemPrompt, untrustedContent, options);
             return parseAndValidate(rawOutput, typeRef, validator);
+        } catch (AiUnavailableException e) {
+            if ("AI_DISABLED".equals(e.getErrorCode()) || "AI_DAILY_CAP_REACHED".equals(e.getErrorCode())) {
+                throw e;
+            }
+            log.warn("Structured AI output attempt 1 (TypeReference) failed: {}. Retrying once...", e.getMessage());
         } catch (Exception firstAttemptError) {
             log.warn("Structured AI output attempt 1 (TypeReference) failed: {}. Retrying once...", firstAttemptError.getMessage());
         }
@@ -201,6 +213,8 @@ public class AiService {
 
             String rawRetry = call(feature, userIdOrNull, retrySystemPrompt, untrustedContent, options);
             return parseAndValidate(rawRetry, typeRef, validator);
+        } catch (AiUnavailableException e) {
+            throw e;
         } catch (Exception secondAttemptError) {
             log.warn("Structured AI output attempt 2 failed: {}", secondAttemptError.getMessage());
             throw new AiUnavailableException("AI returned invalid structured output after retry.", secondAttemptError);

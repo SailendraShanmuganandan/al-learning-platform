@@ -31,11 +31,16 @@ export function getErrorMessage(err: unknown): string {
       return 'You do not have permission to perform this action.';
     case 'NOT_FOUND':
       return apiErr.message || 'The requested resource was not found.';
+    case 'AI_DISABLED':
+      return 'AI is disabled. Please enable AI_ENABLED to use AI features.';
+    case 'AI_UNAVAILABLE':
+      return apiErr.message || 'AI service is temporarily unavailable. Please try again later.';
     default:
       if (apiErr.status === 401) return 'Session expired. Please sign in again.';
       if (apiErr.status === 403) return 'Access denied. Administrator privileges required.';
       if (apiErr.status === 404) return apiErr.message || 'Resource not found.';
       if (apiErr.status === 409) return apiErr.message || 'A conflicting change occurred. Please refresh and try again.';
+      if (apiErr.status === 503) return apiErr.message || 'AI service is currently unavailable.';
       return apiErr.message || 'Operation failed. Please try again.';
   }
 }

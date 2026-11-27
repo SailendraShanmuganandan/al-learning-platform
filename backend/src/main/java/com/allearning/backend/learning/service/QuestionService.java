@@ -1065,6 +1065,11 @@ public class QuestionService {
                 question.setExplanation(explanationText);
                 questionRepository.save(question);
                 updated.add(qId);
+            } catch (com.allearning.backend.ai.exception.AiUnavailableException e) {
+                if ("AI_DISABLED".equals(e.getErrorCode())) {
+                    throw e;
+                }
+                skipped.add(new BulkExplanationResponse.SkippedQuestion(qId, "Generation failed: " + e.getMessage()));
             } catch (Exception e) {
                 skipped.add(new BulkExplanationResponse.SkippedQuestion(qId, "Generation failed: " + e.getMessage()));
             }

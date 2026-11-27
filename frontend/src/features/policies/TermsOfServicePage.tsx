@@ -18,9 +18,10 @@ export default function TermsOfServicePage() {
               <FileText className="w-6 h-6" />
             </div>
             <div>
-              <h2 className="text-lg font-bold">Terms & Conditions of Service</h2>
+              <h2 className="text-lg font-bold">Terms &amp; Conditions of Service</h2>
               <p className="text-xs text-muted-foreground">
-                Agreement between User and {siteConfig.companyName} (Reg: {siteConfig.registrationNumber})
+                Agreement between User and {siteConfig.companyName}
+                {siteConfig.registrationNumber ? ` (Reg: ${siteConfig.registrationNumber})` : ''}
               </p>
             </div>
           </div>
@@ -28,12 +29,12 @@ export default function TermsOfServicePage() {
           <section className="space-y-2">
             <h3 className="text-base font-semibold text-foreground">1. Acceptance of Terms</h3>
             <p className="text-muted-foreground">
-              By registering an account, purchasing products, or accessing educational materials on this platform, you agree to be bound by these Terms of Service and our Privacy Policy. If you do not agree, you must discontinue using our services immediately.
+              By creating an account and checking the agreement box during registration, or by purchasing products and accessing educational materials on this platform, you agree to be bound by these Terms of Service and our Privacy Policy (as well as our Delivery Policy and Return &amp; Refund Policy for orders). Your acceptance timestamp and Terms version are recorded at registration. If you do not agree, you must not register or use our services.
             </p>
           </section>
 
           <section className="space-y-2">
-            <h3 className="text-base font-semibold text-foreground">2. Student Accounts & Security</h3>
+            <h3 className="text-base font-semibold text-foreground">2. Student Accounts &amp; Security</h3>
             <p className="text-muted-foreground">
               You are responsible for safeguarding your login credentials. Each student account is intended strictly for personal use by the registered individual. Account sharing, credential distribution, or automated crawling is strictly prohibited and grounds for immediate termination.
             </p>
@@ -47,14 +48,14 @@ export default function TermsOfServicePage() {
           </section>
 
           <section className="space-y-2">
-            <h3 className="text-base font-semibold text-foreground">4. Course Purchases & Access</h3>
+            <h3 className="text-base font-semibold text-foreground">4. Course Purchases &amp; Access</h3>
             <p className="text-muted-foreground">
-              Purchases for online masterclasses, video libraries, and digital revision packages grant non-exclusive, non-transferable access for the specified term (typically until the conclusion of the corresponding A/L examination session).
+              Purchases for online masterclasses, video libraries, and digital revision packages grant non-exclusive, non-transferable access for the specified term (typically until the conclusion of the corresponding A/L examination session). All sales and deliveries are governed by our Return &amp; Refund Policy and Delivery Policy.
             </p>
           </section>
 
           <section className="space-y-2">
-            <h3 className="text-base font-semibold text-foreground">5. Disclaimers & Limitation of Liability</h3>
+            <h3 className="text-base font-semibold text-foreground">5. Disclaimers &amp; Limitation of Liability</h3>
             <div className="p-4 rounded-xl bg-muted/40 border border-border flex items-start gap-3">
               <AlertCircle className="w-5 h-5 text-amber-500 shrink-0 mt-0.5" />
               <p className="text-xs text-muted-foreground leading-relaxed">
@@ -64,7 +65,7 @@ export default function TermsOfServicePage() {
           </section>
 
           <section className="space-y-2">
-            <h3 className="text-base font-semibold text-foreground">6. Governing Law & Jurisdiction</h3>
+            <h3 className="text-base font-semibold text-foreground">6. Governing Law &amp; Jurisdiction</h3>
             <p className="text-muted-foreground">
               These Terms are governed by and construed in accordance with the laws of the Democratic Socialist Republic of Sri Lanka. Any disputes arising out of these terms shall be subject to the exclusive jurisdiction of the courts of Sri Lanka.
             </p>

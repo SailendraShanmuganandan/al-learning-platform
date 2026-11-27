@@ -488,6 +488,35 @@ class PaymentIntegrationTest {
     }
 
     @Test
+    @DisplayName("POST /api/payments/webhook: currency mismatch flags needs_review and never marks PAID")
+    void testWebhookCurrencyMismatch() throws Exception {
+        Order order = createTestOrder(studentA, PaymentStatus.PENDING, null);
+
+        // Sign with tampered currency "USD" instead of "LKR"
+        String sig = payHereHashService.generateNotificationSignature(
+                "1211143", order.getOrderId().toString(), "2500.00", "USD", "2", "testsecret456"
+        );
+
+        mockMvc.perform(post("/api/payments/webhook")
+                        .contentType(MediaType.APPLICATION_FORM_URLENCODED)
+                        .param("merchant_id", "1211143")
+                        .param("order_id", order.getOrderId().toString())
+                        .param("payment_id", "CURR_MISMATCH_001")
+                        .param("payhere_amount", "2500.00")
+                        .param("payhere_currency", "USD")
+                        .param("status_code", "2")
+                        .param("md5sig", sig))
+                .andExpect(status().isOk());
+
+        Order freshOrder = orderRepository.findById(order.getOrderId()).orElseThrow();
+        assertEquals(PaymentStatus.PENDING, freshOrder.getPaymentStatus());
+
+        Payment payment = paymentRepository.findTopByOrderIdOrderByCreatedAtDesc(order.getOrderId()).orElseThrow();
+        assertNotEquals(PaymentRecordStatus.PAID, payment.getPaymentStatus());
+        assertTrue(payment.isNeedsReview());
+    }
+
+    @Test
     @DisplayName("POST /api/payments/webhook: late payment on EXPIRED order revives when fulfillable")
     void testLatePaymentRevived() throws Exception {
         Order order = createTestOrder(studentA, PaymentStatus.EXPIRED, OffsetDateTime.now().minusHours(1));

@@ -2,6 +2,7 @@ package com.allearning.backend.learning.generation.service;
 
 import com.allearning.backend.academic.repository.ChapterRepository;
 import com.allearning.backend.ai.config.AiConfig;
+import com.allearning.backend.ai.exception.AiUnavailableException;
 import com.allearning.backend.learning.document.dto.ChapterDocumentResponse;
 import com.allearning.backend.learning.document.service.ChapterDocumentService;
 import com.allearning.backend.learning.entity.ChapterDocument;
@@ -68,7 +69,7 @@ public class QuestionGenerationJobService {
     @Transactional
     public QuestionGenerationJobResponse startJob(Long chapterId, JobStartRequest request, Long adminUserId) {
         if (!aiConfig.isEnabled()) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "AI features are globally disabled (AI_ENABLED=false)");
+            throw new AiUnavailableException("AI features are globally disabled (AI_ENABLED=false).", "AI_DISABLED");
         }
 
         if (chapterId == null || !chapterRepository.existsById(chapterId)) {
@@ -157,6 +158,10 @@ public class QuestionGenerationJobService {
             String language,
             Long adminUserId
     ) {
+        if (!aiConfig.isEnabled()) {
+            throw new AiUnavailableException("AI features are globally disabled (AI_ENABLED=false).", "AI_DISABLED");
+        }
+
         // Upload and extract document using existing service
         ChapterDocumentResponse uploaded = documentService.uploadDocument(
                 chapterId,

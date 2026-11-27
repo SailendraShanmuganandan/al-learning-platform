@@ -152,7 +152,7 @@ public class AiSafetyValvesIntegrationTest {
     }
 
     @Test
-    @DisplayName("Kill Switch Off: QuestionGenerationJobService rejects job creation with 409 Conflict")
+    @DisplayName("Kill Switch Off: QuestionGenerationJobService rejects job creation with 503 AI_DISABLED")
     void testJobCreationRejectedWhenAiDisabled() {
         Subject subject = new Subject("Combined Mathematics", "Syllabus");
         subject = subjectRepository.save(subject);
@@ -181,12 +181,12 @@ public class AiSafetyValvesIntegrationTest {
         );
 
         Long chapterId = chapter.getChapterId();
-        ResponseStatusException ex = assertThrows(ResponseStatusException.class, () ->
+        AiUnavailableException ex = assertThrows(AiUnavailableException.class, () ->
                 jobService.startJob(chapterId, req, adminId)
         );
 
-        assertEquals(HttpStatus.CONFLICT, ex.getStatusCode());
-        assertTrue(ex.getReason().contains("AI features are globally disabled"));
+        assertEquals("AI_DISABLED", ex.getErrorCode());
+        assertTrue(ex.getMessage().contains("AI features are globally disabled"));
     }
 
     @Test

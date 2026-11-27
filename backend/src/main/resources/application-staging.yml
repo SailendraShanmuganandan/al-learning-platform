@@ -37,6 +37,9 @@ management:
       show-details: never
       probes:
         enabled: true
+  health:
+    mail:
+      enabled: false
 
 # Fail at startup if JWT_SECRET is not set in environment
 jwt:

@@ -152,7 +152,7 @@ export default function AdminAiUsagePage() {
       {aiStatus && !aiStatus.available && (
         <div className="p-4 rounded-2xl border border-rose-500/30 bg-rose-500/10 text-rose-700 dark:text-rose-300 flex items-center gap-3 text-xs font-semibold shadow-xs">
           <AlertCircle size={18} className="shrink-0 text-rose-600 dark:text-rose-400" />
-          <span>AI features are globally disabled (AI_ENABLED=false). No AI calls will be made.</span>
+          <span>AI is disabled — AI features are globally disabled (AI_ENABLED=false). No AI calls will be made.</span>
         </div>
       )}
 

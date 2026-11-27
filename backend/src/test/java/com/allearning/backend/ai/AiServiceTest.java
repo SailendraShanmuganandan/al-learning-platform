@@ -40,6 +40,9 @@ class AiServiceTest {
         promptBuilder = new AiPromptBuilder();
         usageLogRepository = mock(AiUsageLogRepository.class);
 
+        when(aiConfig.isEnabled()).thenReturn(true);
+        when(aiConfig.getGlobalDailyCallCap()).thenReturn(0);
+        when(aiConfig.getMinIntervalMs()).thenReturn(0L);
         when(aiConfig.getDefaultTimeout()).thenReturn(Duration.ofSeconds(30));
         when(aiConfig.getMaxOutputTokens()).thenReturn(1000);
 

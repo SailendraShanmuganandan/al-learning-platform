@@ -11,6 +11,16 @@ This document provides a comprehensive operational guide for deploying, managing
                                      |
                                      v (Port 80 / 443 HTTPS)
                      +-------------------------------+
+                     |       Caddy (TLS Proxy)       |
+                     |  - Automatic HTTPS / ACME     |
+                     |  - Only service exposing 80/443|
+                     |  - Proxies to frontend:80     |
+                     +---------------+---------------+
+                                     |
+                              http://frontend:80
+                                     |
+                                     v
+                     +-------------------------------+
                      |        Nginx (Frontend)       |
                      |  - Serves static SPA build    |
                      |  - Gzip compression & headers |
@@ -40,22 +50,25 @@ This document provides a comprehensive operational guide for deploying, managing
 ```
 
 ### Components
-1. **Frontend (`al_frontend_staging`)**:
-   - Built with Vite + React 19 + Tailwind CSS.
-   - Served via Nginx Alpine container.
+1. **Caddy (`al_caddy_staging`)**:
+   - Official `caddy:2-alpine` container configured via `Caddyfile`.
+   - **Only service publishing host ports (`80` and `443`)**.
+   - Terminates HTTPS automatically using `DOMAIN` and `ACME_EMAIL` (or Caddy's internal CA when `DOMAIN=localhost`).
+   - Persists certificates and state in Docker volumes `caddy_data` and `caddy_config`.
+2. **Frontend (`al_frontend_staging`)**:
+   - Built with Vite + React 19 + Tailwind CSS, served via Nginx Alpine (internal only, no host ports).
    - Includes SPA fallback routing, gzip compression, and security headers (`X-Frame-Options`, `X-Content-Type-Options`, `Referrer-Policy`).
    - Reverse proxies `/api/` and `/actuator/health` to the backend container.
-2. **Backend (`al_backend_staging`)**:
-   - Packaged with Eclipse Temurin OpenJDK 21 on Alpine Linux.
+3. **Backend (`al_backend_staging`)**:
+   - Packaged with Eclipse Temurin OpenJDK 21 on Alpine Linux (internal only, no host ports).
    - Runs as an unprivileged non-root user (`appuser`).
    - Applies automated schema migrations via Flyway on startup.
-   - Enforces sliding-window rate limiting on authentication and contact endpoints.
+   - Enforces sliding-window rate limiting on authentication and contact endpoints (`TRUSTED_PROXY_HOPS=2` for `Caddy -> nginx -> backend`).
    - Connects to external services (PayHere payment gateway, Bunny.net Stream CDN, SMTP email).
-3. **Database (`al_postgres_staging`)**:
-   - PostgreSQL 16 Alpine.
-   - Persisted on Docker volume `pgdata`.
+4. **Database (`al_postgres_staging`)**:
+   - PostgreSQL 16 Alpine, persisted on Docker volume `pgdata`.
    - **Port 5432 is strictly internal** and never exposed to the host machine for defense-in-depth.
-4. **Storage Volume (`video_notes`)**:
+5. **Storage Volume (`video_notes`)**:
    - Docker volume mounted at `/app/uploads/video-notes` to store optional PDF lecture notes attached to video products.
 
 ---
@@ -74,7 +87,9 @@ cp .env.example .env
 | `POSTGRES_DB` | No | `al_learning` | Database name created inside PostgreSQL container |
 | `POSTGRES_USER` | No | `al_admin` | Database username |
 | `POSTGRES_PASSWORD` | **Yes** | *(Strong password)* | Database password (must be set in `.env`) |
-| **Spring Profiles & URLs** | | | |
+| **Spring Profiles, Caddy TLS & URLs** | | | |
+| `DOMAIN` | **Yes** | `yourdomain.com` (or `localhost`) | Domain served by Caddy. Use `localhost` for local testing with Caddy internal TLS |
+| `ACME_EMAIL` | **Yes** | `admin@yourdomain.com` | Email address used by Caddy for Let's Encrypt / ACME certificates |
 | `SPRING_PROFILES_ACTIVE` | No | `staging` | Activates `application-staging.yml` profile |
 | `APP_PUBLIC_BACKEND_URL` | **Yes** | `https://api.yourdomain.com` | Publicly reachable backend URL used by PayHere webhook callback |
 | `APP_PUBLIC_FRONTEND_URL`| **Yes** | `https://yourdomain.com` | Public frontend URL used for email verification links, password resets, and PayHere return redirects |
@@ -101,7 +116,7 @@ cp .env.example .env
 | `BUNNY_STREAM_HOSTNAME`| No | `iframe.mediadelivery.net` | Bunny player embed hostname |
 | `BUNNY_STREAM_TOKEN_EXPIRES_IN_SECONDS` | No | `86400` | Expiration time for signed video playback tokens |
 | **Rate Limiting (Requests/Hour)** | | | |
-| `TRUSTED_PROXY_HOPS` | No | `1` | Trusted reverse-proxy hop count for real client IP. `0` = local dev, no proxy (ignores `X-Forwarded-For`). `1` = nginx only (staging default). Set to `2` when a TLS proxy (Caddy, Traefik) is added in front of nginx. |
+| `TRUSTED_PROXY_HOPS` | No | `2` | Trusted reverse-proxy hop count for real client IP. `0` = local dev, no proxy. `1` = nginx only. `2` = `Caddy -> nginx -> backend` (staging default). |
 | `AUTH_LOGIN_RATE_LIMIT_PER_HOUR` | No | `10` | Max failed/attempted logins per IP per hour |
 | `AUTH_REGISTER_RATE_LIMIT_PER_HOUR` | No | `5` | Max registration attempts per IP per hour |
 | `AUTH_FORGOT_PASSWORD_RATE_LIMIT_PER_HOUR`| No | `5` | Max password reset requests per IP per hour |
@@ -149,9 +164,9 @@ cp .env.example .env
    openssl rand -hex 32
    ```
 
-3. **Make backup scripts executable:**
+3. **Make scripts executable:**
    ```bash
-   chmod +x scripts/backup-db.sh scripts/restore-db.sh
+   chmod +x scripts/backup-db.sh scripts/verify-backup.sh scripts/restore-db.sh scripts/smoke-test.sh scripts/check-secrets.sh
    ```
 
 4. **Build and start services:**
@@ -160,14 +175,14 @@ cp .env.example .env
    ```
    *(Or `docker-compose -f docker-compose.staging.yml up --build -d` depending on system)*
 
-5. **Verify deployment health:**
+5. **Verify deployment health and smoke test:**
    ```bash
    # Check running containers
    docker compose -f docker-compose.staging.yml ps
 
-   # Check backend health endpoint
-   curl http://localhost:8080/actuator/health
-   # Expected output: {"status":"UP"}
+   # Run full smoke test against Caddy HTTPS proxy (default BASE_URL=https://localhost)
+   BASE_URL=https://localhost ./scripts/smoke-test.sh
+   # Expected: PASS lines for /actuator/health (status-only), /, /api/subjects, /api/admin/dashboard (401), and closed ports 5432/8080
    ```
 
 ---
@@ -232,33 +247,39 @@ Database migrations are managed automatically by **Flyway**.
 
 ---
 
-## 7. Database Backup and Restore
+## 7. Backup, Verification, and Restore
 
 ### Automated Backups
 Run the backup script:
 ```bash
 ./scripts/backup-db.sh
 ```
-- Performs a custom compressed binary dump (`pg_dump -Fc`).
-- Files are saved in `backups/backup_YYYYMMDD_HHMMSS.dump`.
-- Retains the latest 14 backups automatically and prunes older ones.
+- Performs a custom compressed PostgreSQL dump (`pg_dump -Fc`) saved as `backups/backup_YYYYMMDD_HHMMSS.dump`.
+- Archives the uploaded `video_notes` volume (`/app/uploads/video-notes`) as `backups/video_notes_YYYYMMDD_HHMMSS.tar.gz`.
+- Retains the latest 14 backups of each artifact automatically and prunes older ones.
+- If `RCLONE_REMOTE` is set (e.g. `RCLONE_REMOTE=remote-s3:my-al-backups/`), copies the new backups offsite with `rclone`; otherwise skips with an informational message.
 
-### Scheduling Daily Backup via Cron
+### Verifying Backups
+Test that the latest backup is readable and actually restores cleanly into a throwaway PostgreSQL container:
+```bash
+./scripts/verify-backup.sh
+```
+- Checks readability of the latest `backup_*.dump` and `video_notes_*.tar.gz` (via `tar -tzf`).
+- Starts a temporary `postgres:16-alpine` container, runs `pg_restore`, executes a sanity table-count query, cleans up the temporary container, and prints `PASS` (exit `0`) or `FAIL` (exit `1`).
+
+### Scheduling Daily Backup & Weekly Verification via Cron
 Edit the root or deployment user's crontab:
 ```bash
 crontab -e
 ```
-Add the following line to run daily at 02:00 AM UTC:
+Add these lines (adjust `/opt/al-learning-platform` if your repo lives elsewhere):
 ```cron
+# Daily backup at 02:00 AM UTC
 0 2 * * * /opt/al-learning-platform/scripts/backup-db.sh >> /var/log/al_learning_backup.log 2>&1
-```
 
-> [!IMPORTANT]
-> **Offsite Storage Recommendation:**
-> Backups stored on the same server are vulnerable to hardware failure or VPS termination. Sync the `backups/` directory offsite (e.g., to an AWS S3 bucket, Google Cloud Storage, or Backblaze B2) using tools like `rclone` or `aws-cli`:
-> ```bash
-> rclone sync /opt/al-learning-platform/backups remote-s3:my-al-backups/
-> ```
+# Weekly backup restore verification every Sunday at 03:00 AM UTC
+0 3 * * 0 /opt/al-learning-platform/scripts/verify-backup.sh >> /var/log/al_learning_verify.log 2>&1
+```
 
 ### Restoring from a Backup
 To restore a database dump:
@@ -267,15 +288,31 @@ To restore a database dump:
 ```
 The script will ask for interactive confirmation (`y/N`) before dropping and restoring schema objects.
 
+To restore uploaded `video_notes` files from a backup archive:
+```bash
+docker compose -f docker-compose.staging.yml exec -T backend \
+  tar -xzf - -C /app/uploads/video-notes < backups/video_notes_20261120_120000.tar.gz
+```
+
 ---
 
-## 8. Pre-Launch Checklist
+## 8. First Deploy & Pre-Launch Checklist
+
+### First Deploy Checklist
+- [ ] Point DNS `A`/`AAAA` records for `DOMAIN` to the server's public IP.
+- [ ] Open firewall ports `80/tcp` and `443/tcp` only (keep `5432` and `8080` closed).
+- [ ] Copy `.env.example` to `.env`, set `DOMAIN`, `ACME_EMAIL`, `APP_PUBLIC_FRONTEND_URL`, `APP_PUBLIC_BACKEND_URL`, `CORS_ALLOWED_ORIGINS`, `POSTGRES_PASSWORD`, `JWT_SECRET`, and `TRUSTED_PROXY_HOPS=2`.
+- [ ] Run `./scripts/check-secrets.sh` to verify no real secrets are committed in tracked files.
+- [ ] Start the stack: `docker compose -f docker-compose.staging.yml up -d --build`.
+- [ ] Run `BASE_URL=https://${DOMAIN} ./scripts/smoke-test.sh` and confirm all checks print `PASS`.
+- [ ] Run `./scripts/backup-db.sh && ./scripts/verify-backup.sh` and install the daily/weekly cron jobs.
+
+### Pre-Launch Checklist
 
 Before directing real students and payment transactions to the platform:
 
 - [ ] **DNS & HTTPS/SSL**:
-  - Point your domain A/CNAME records to the server IP.
-  - Set up TLS/SSL certificates using Let's Encrypt / Certbot or an upstream reverse proxy (e.g. Cloudflare, Traefik, or Caddy) proxying to port 80.
+  - Confirm `DOMAIN` and `ACME_EMAIL` are set in `.env` and Caddy has issued a valid TLS certificate (`docker compose -f docker-compose.staging.yml logs caddy`).
 - [ ] **PayHere Live Credentials**:
   - Change `PAYHERE_MODE` to `live` in `.env`.
   - Replace sandbox Merchant ID and Merchant Secret with production PayHere credentials.

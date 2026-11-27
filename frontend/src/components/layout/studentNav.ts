@@ -10,7 +10,6 @@ import {
   History,
   Award,
   Clock,
-  MessageSquare,
   ShoppingBag,
   Package,
   GraduationCap,
@@ -51,7 +50,6 @@ export const STUDENT_NAV_CONFIG: NavGroup[] = [
       { label: 'My Quiz Attempts', path: '/my-quizzes', icon: History },
       { label: 'My Mistakes', path: '/my-mistakes', icon: Award },
       { label: 'Focused Study Session', path: '/study-session', icon: Clock },
-      { label: 'Chapter AI Chat History', path: '/chat-history', icon: MessageSquare },
     ],
   },
   {

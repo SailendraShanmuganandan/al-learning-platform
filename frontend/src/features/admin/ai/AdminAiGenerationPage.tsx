@@ -2,6 +2,7 @@ import { useState, useEffect, useRef, useCallback, type FormEvent } from 'react'
 import { Link } from 'react-router-dom';
 import { PageHeader } from '../../../components/layout/PageHeader';
 import { ChapterPicker } from '../../learning-admin/components/ChapterPicker';
+import { getErrorMessage, type BackendApiError } from '../../learning-admin/errorHelper';
 import { getAiStatus, type AiStatusResponse } from '../../../api/adminAiApi';
 import {
   listChapterDocuments,
@@ -270,7 +271,11 @@ export default function AdminAiGenerationPage() {
         setDocuments(freshDocs.filter(d => d.status === 'ACTIVE' && d.extractionStatus === 'EXTRACTED'));
       }
     } catch (err) {
-      setStartError(err instanceof Error ? err.message : 'Failed to start question generation job');
+      const apiErr = err as BackendApiError;
+      if (apiErr?.code === 'AI_DISABLED' || apiErr?.error === 'AI_DISABLED') {
+        setAiStatus(prev => (prev ? { ...prev, available: false } : { available: false, provider: 'mock' }));
+      }
+      setStartError(getErrorMessage(err));
     } finally {
       setStarting(false);
     }
@@ -323,7 +328,7 @@ export default function AdminAiGenerationPage() {
       {aiStatus && !aiStatus.available && (
         <div className="p-4 rounded-2xl border border-rose-500/30 bg-rose-500/10 text-rose-700 dark:text-rose-300 flex items-center gap-3 text-xs font-semibold shadow-xs">
           <AlertTriangle size={18} className="shrink-0 text-rose-600 dark:text-rose-400" />
-          <span>AI features are globally disabled (AI_ENABLED=false). No AI calls will be made.</span>
+          <span>AI is disabled — AI features are globally disabled (AI_ENABLED=false). No AI calls will be made.</span>
         </div>
       )}
 

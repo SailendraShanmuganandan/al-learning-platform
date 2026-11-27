@@ -202,9 +202,9 @@ public class StudyAdviceService {
 
             // 9. Upsert into student_ai_advice
             Optional<StudentAiAdvice> existingOpt = studentAiAdviceRepository.findByStudentId(userId);
-            StudentAiAdvice adviceEntity = existingOpt.orElseGet(() ->
-                    new StudentAiAdvice(userId, adviceText, itemsJson, OffsetDateTime.now())
-            );
+            StudentAiAdvice adviceEntity = existingOpt.isPresent()
+                    ? existingOpt.get()
+                    : new StudentAiAdvice(userId, adviceText, itemsJson, OffsetDateTime.now());
             adviceEntity.setAdviceText(adviceText);
             adviceEntity.setRecommendedItems(itemsJson);
             adviceEntity.setGeneratedAt(OffsetDateTime.now());
