@@ -15,6 +15,7 @@ import {
   PackageX,
   ShoppingBag,
 } from 'lucide-react';
+import { apiErrorMessage } from '../../api/errors';
 
 function formatLKR(amount: number): string {
   return new Intl.NumberFormat('en-LK', {
@@ -42,8 +43,8 @@ export default function CartPage() {
     setErrorMessage(null);
     try {
       await updateQuantity(itemId, nextQty);
-    } catch (err: any) {
-      setErrorMessage(err?.message || 'Failed to update item quantity.');
+    } catch (err: unknown) {
+      setErrorMessage(apiErrorMessage(err, 'Failed to update item quantity.'));
     } finally {
       setBusyItemId(null);
     }
@@ -54,8 +55,8 @@ export default function CartPage() {
     setErrorMessage(null);
     try {
       await removeItem(itemId);
-    } catch (err: any) {
-      setErrorMessage(err?.message || 'Failed to remove item.');
+    } catch (err: unknown) {
+      setErrorMessage(apiErrorMessage(err, 'Failed to remove item.'));
     } finally {
       setBusyItemId(null);
     }
@@ -67,8 +68,8 @@ export default function CartPage() {
     try {
       await clear();
       setShowClearConfirm(false);
-    } catch (err: any) {
-      setErrorMessage(err?.message || 'Failed to clear cart.');
+    } catch (err: unknown) {
+      setErrorMessage(apiErrorMessage(err, 'Failed to clear cart.'));
     } finally {
       setClearing(false);
     }

@@ -14,6 +14,7 @@ import {
   AlertTriangle,
   AlertCircle
 } from 'lucide-react';
+import { apiErrorMessage } from '../../api/errors';
 
 export default function OrderConfirmationPage() {
   const { orderId } = useParams<{ orderId: string }>();
@@ -40,8 +41,8 @@ export default function OrderConfirmationPage() {
     try {
       const data = await getOrder(orderId);
       setOrder(data);
-    } catch (err: any) {
-      setError(err.message || 'Failed to load order confirmation.');
+    } catch (err: unknown) {
+      setError(apiErrorMessage(err, 'Failed to load order confirmation.'));
     } finally {
       setLoading(false);
     }
@@ -72,8 +73,8 @@ export default function OrderConfirmationPage() {
 
       document.body.appendChild(form);
       form.submit();
-    } catch (err: any) {
-      setPaymentError(err.message || 'Failed to initiate payment.');
+    } catch (err: unknown) {
+      setPaymentError(apiErrorMessage(err, 'Failed to initiate payment.'));
       setIsSubmittingPayment(false);
     }
   }

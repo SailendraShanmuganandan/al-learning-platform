@@ -26,7 +26,7 @@ export function asApiError(err: unknown): ApiErrorBody {
  * `err.message` when it is a non-empty string, otherwise `fallback` — the
  * `err.message || 'fallback'` pattern used across the commerce pages.
  */
-export function errorMessage(err: unknown, fallback: string): string {
+export function apiErrorMessage(err: unknown, fallback: string): string {
   const message = asApiError(err).message;
   return typeof message === 'string' && message ? message : fallback;
 }

@@ -184,10 +184,9 @@ describe('CheckoutPage', () => {
     expect(await screen.findByRole('link', { name: /Return to Cart to Review/ })).toHaveAttribute('href', '/cart');
   });
 
-  // BUG (found while testing): OrderException puts details at the top level of
-  // the error body (GlobalExceptionHandler: body.putAll(ex.getDetails())), but
-  // CheckoutPage reads them from err.data, so the pending-order link never renders.
-  it.fails('links to the existing pending order for VIDEO_PENDING_ORDER [bug: reads err.data]', async () => {
+  // OrderException puts its details at the top level of the error body
+  // (GlobalExceptionHandler: body.putAll(ex.getDetails())).
+  it('links to the existing pending order for VIDEO_PENDING_ORDER', async () => {
     serveCheckout([video], []);
     server.use(
       http.post('/api/orders', () =>
