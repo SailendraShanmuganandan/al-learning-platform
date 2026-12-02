@@ -776,7 +776,7 @@ export default function AdminQuestionFormPage() {
                 <button
                   type="button"
                   disabled={saving || !chapterId}
-                  onClick={handleSubmit(data => onSaveSubmit(data, 'PENDING'))}
+                  onClick={e => handleSubmit(data => onSaveSubmit(data, 'PENDING'))(e)}
                   className="px-4 py-2 rounded-xl border border-border bg-card text-foreground text-xs font-semibold hover:bg-muted transition flex items-center gap-1.5 disabled:opacity-50"
                   title="Save question as pending and start next question"
                 >
@@ -788,7 +788,7 @@ export default function AdminQuestionFormPage() {
               <button
                 type="button"
                 disabled={saving || (!isEditMode && !chapterId)}
-                onClick={handleSubmit(data => onSaveSubmit(data, 'APPROVED'))}
+                onClick={e => handleSubmit(data => onSaveSubmit(data, 'APPROVED'))(e)}
                 className="px-4 py-2 rounded-xl bg-primary text-primary-foreground text-xs font-semibold hover:bg-primary/90 transition shadow-xs flex items-center gap-1.5 disabled:opacity-50"
                 title={isEditMode ? 'Save changes' : 'Save & approve question and start next question'}
               >

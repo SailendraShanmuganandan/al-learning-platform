@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useEffectEvent } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import {
   getAdminPayments,
@@ -16,6 +16,7 @@ import {
   ExternalLink,
   AlertCircle
 } from 'lucide-react';
+import { apiErrorMessage } from '../../../api/errors';
 
 export default function AdminPaymentsPage() {
   const [searchParams] = useSearchParams();
@@ -34,8 +35,13 @@ export default function AdminPaymentsPage() {
   const [totalElements, setTotalElements] = useState(0);
   const pageSize = 15;
 
-  useEffect(() => {
+  // Reload when these filters change. The search box and date inputs apply on
+  // submit, so the effect reads their latest values without depending on them.
+  const reloadForFilters = useEffectEvent(() => {
     loadPayments();
+  });
+  useEffect(() => {
+    reloadForFilters();
   }, [page, status, needsReview]);
 
   async function loadPayments(overrideParams?: Partial<PaymentFilterParams>) {
@@ -61,8 +67,8 @@ export default function AdminPaymentsPage() {
       setPayments(res.content);
       setTotalPages(res.totalPages);
       setTotalElements(res.totalElements);
-    } catch (err: any) {
-      setError(err.message || 'Failed to load payments.');
+    } catch (err: unknown) {
+      setError(apiErrorMessage(err, 'Failed to load payments.'));
     } finally {
       setLoading(false);
     }

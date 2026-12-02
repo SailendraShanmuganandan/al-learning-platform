@@ -24,6 +24,7 @@ import {
   Check,
   Info
 } from 'lucide-react';
+import { apiErrorMessage } from '../../../api/errors';
 
 export default function AdminOrderDetailPage() {
   const { id } = useParams<{ id: string }>();
@@ -69,8 +70,8 @@ export default function AdminOrderDetailPage() {
       if (data.trackingNumber) {
         setTrackingNumberInput(data.trackingNumber);
       }
-    } catch (err: any) {
-      setError(err.message || 'Failed to load order detail.');
+    } catch (err: unknown) {
+      setError(apiErrorMessage(err, 'Failed to load order detail.'));
     } finally {
       setLoading(false);
     }
@@ -107,8 +108,8 @@ export default function AdminOrderDetailPage() {
       );
       setOrder(updated);
       setShowFulfillmentConfirm(false);
-    } catch (err: any) {
-      setFulfillmentError(err.message || 'Failed to transition fulfillment status.');
+    } catch (err: unknown) {
+      setFulfillmentError(apiErrorMessage(err, 'Failed to transition fulfillment status.'));
     } finally {
       setIsUpdatingFulfillment(false);
     }
@@ -133,8 +134,8 @@ export default function AdminOrderDetailPage() {
       }
       setActivePaymentModal(null);
       setReviewNoteInput('');
-    } catch (err: any) {
-      setReviewActionError(err.message || `Failed to ${activePaymentModal.action} payment.`);
+    } catch (err: unknown) {
+      setReviewActionError(apiErrorMessage(err, `Failed to ${activePaymentModal.action} payment.`));
     } finally {
       setIsSubmittingReview(false);
     }

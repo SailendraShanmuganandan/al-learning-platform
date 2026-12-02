@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
-import { useForm } from 'react-hook-form';
+import { useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod/v4';
 import {
@@ -41,6 +41,7 @@ import {
   Clock,
   BookOpen,
 } from 'lucide-react';
+import { apiErrorMessage } from '../../../api/errors';
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -106,7 +107,10 @@ const productFormSchema = z.object({
   videoDescription: z.string().optional().or(z.literal('')),
 });
 
-type ProductFormValues = z.infer<typeof productFormSchema>;
+/** Raw field values (strings, as typed in the inputs). */
+type ProductFormInput = z.input<typeof productFormSchema>;
+/** Values after validation/transform (numeric fields parsed). */
+type ProductFormValues = z.output<typeof productFormSchema>;
 
 // ---------------------------------------------------------------------------
 // Component
@@ -168,11 +172,11 @@ export default function AdminProductsPage() {
     register,
     handleSubmit,
     reset,
-    watch,
+    control,
     setValue,
     formState: { errors },
-  } = useForm<ProductFormValues>({
-    resolver: zodResolver(productFormSchema) as any,
+  } = useForm<ProductFormInput, unknown, ProductFormValues>({
+    resolver: zodResolver(productFormSchema),
     defaultValues: {
       productType: 'PHYSICAL_NOTE',
       name: '',
@@ -187,8 +191,8 @@ export default function AdminProductsPage() {
     },
   });
 
-  const watchedThumbUrl = watch('thumbnailUrl');
-  const watchedDuration = watch('durationSeconds');
+  const watchedThumbUrl = useWatch({ control, name: 'thumbnailUrl' });
+  const watchedDuration = useWatch({ control, name: 'durationSeconds' });
 
   // ── Fetching Data ──────────────────────────────────────────────────────────
 
@@ -279,10 +283,10 @@ export default function AdminProductsPage() {
         description: full.description || '',
         price: full.price.toString(),
         thumbnailUrl: full.thumbnailUrl || '',
-        pageCount: full.pageCount ?? undefined,
-        stockQuantity: full.stockQuantity ?? undefined,
+        pageCount: full.pageCount != null ? String(full.pageCount) : undefined,
+        stockQuantity: full.stockQuantity != null ? String(full.stockQuantity) : undefined,
         providerVideoId: full.providerVideoId || '',
-        durationSeconds: full.durationSeconds ?? undefined,
+        durationSeconds: full.durationSeconds != null ? String(full.durationSeconds) : undefined,
         videoDescription: full.videoDescription || '',
       });
       // Populate existing PDF info
@@ -463,8 +467,8 @@ export default function AdminProductsPage() {
         productName,
         embedUrl: res.embedUrl,
       });
-    } catch (err: any) {
-      alert(err?.message || 'Failed to load playback preview. Please ensure Bunny Video ID is configured.');
+    } catch (err: unknown) {
+      alert(apiErrorMessage(err, 'Failed to load playback preview. Please ensure Bunny Video ID is configured.'));
     } finally {
       setPlaybackLoading(null);
     }
@@ -1146,9 +1150,9 @@ export default function AdminProductsPage() {
                         placeholder="3600 (Auto-filled from Bunny if empty)"
                         className="w-full rounded-xl border border-border bg-background px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-primary/20 transition"
                       />
-                      {watchedDuration && watchedDuration > 0 && (
+                      {watchedDuration && Number(watchedDuration) > 0 && (
                         <p className="text-[11px] text-purple-600 dark:text-purple-400 font-medium">
-                          Formatted: {formatDuration(watchedDuration)}
+                          Formatted: {formatDuration(Number(watchedDuration))}
                         </p>
                       )}
                     </div>
