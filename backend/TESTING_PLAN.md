@@ -38,3 +38,23 @@ Closes the coverage gaps listed in `docs/phase5-6-final-report.md` (verification
 - **Study-session "expiry" is `ABANDONED`.** `StudySessionStatus` has no `EXPIRED`; docs list `ACTIVE`/`COMPLETED`/`ABANDONED`. Overdue sessions become `ABANDONED` (the scheduled method is `cleanupExpiredSessions`). Tests assert the documented contract.
 - **Effective low-correct-rate config.** `application.properties` (10 answers / 40%) and `application.yml` (20 / 20%) both set it. `.properties` wins at the same location, so a test asserts the effective 10 / 40.
 - **Admin question create endpoint** is `POST /api/admin/chapters/{chapterId}/questions`. The backend enforces ≥2 non-blank options and exactly one correct option only when approving. "At most 6" and "no duplicates" exist only in the frontend form and the AI-generation validator, with no backend rule documented for manual questions.
+
+## Results
+
+- Tests: **423 → 588** (0 failures; 7 `@Disabled` bug tests, each confirmed to fail when enabled). Three consecutive full `verify` runs gave identical results.
+- Learning package coverage (JaCoCo): lines **67.9% → 84.1%**, branches **45.4% → 59.7%** (`learning.service` 62.9%/43.4% → 84.6%/60.9%). Whole project: 71.1%/47.6% → 80.0%/56.5%.
+- `jacoco:check` floors: project 78% lines / 54% branches; `learning.service` 82% / 58%.
+
+### Bugs found
+
+| # | Where | What's wrong | Status |
+|---|-------|--------------|--------|
+| 1 | `AdminLearningAnalyticsService#getChapterDetail` | Passed each student's answer count as the accuracy window, so the trend code threw `IndexOutOfBoundsException` and `GET /api/admin/learning-analytics/chapters/{id}` returned 500 whenever a student had 1–19 answers in a topic | **Fixed** (one line, commit a5e7b1d) |
+| 2 | `DashboardServiceImpl` | The `@Autowired` constructor delegates with `null` for `LearningAdminStatsService`, so the three dashboard learning fields are always 0 | `@Disabled` in `DashboardLearningFieldsTest`. Fix: move `@Autowired` to the 8-argument constructor |
+| 3 | `StudySessionService#drawPracticeQuestions` | Stops at the first random collision, so sessions get fewer questions than configured (observed 2/30, 5/15, 8/10) | `@Disabled` in `StudySessionIntegrationTest`. Fix: sample the needed count while excluding chosen ids |
+| 4 | `QuizAttemptService` vs `QuizAvailabilityResponse` | A chapter with 5–9 eligible questions is reported as `available`, but starting it requests 10 and returns 409 | `@Disabled` in `InsufficientQuestionsIntegrationTest`. Fix: request `min(attempt-question-count, eligible)` |
+| 5 | `AssessmentService#createAssessment` | SUBJECT/ALL_SUBJECTS scope includes every active chapter, so one chapter without questions makes the overall quiz and broad diagnostics 409 for everyone | `@Disabled` in `InsufficientQuestionsIntegrationTest`. Fix: filter to participating chapters |
+| 6 | `PerformanceCalculator` | Ignores `weak-threshold` and `strong-threshold` (hardcoded 50/80) and the trend settings, and throws when `accuracy-window < 20` | `@Disabled` in `PerformanceCalculatorConfigTest` |
+| 7 | `GlobalExceptionHandler#handleAiUnavailable` | `AI_DISABLED` is returned as 503; SRS v1.3 says 409 | `@Disabled` in `AiSafetyValvesCoverageTest` |
+
+Other observations, no failing tests: `AdminHardestQuestionDto.correctRate` is a fraction (0–1), while the question list's `correctRate` is a percentage and the frontend analytics page renders it as a percentage ("0.17%"). `assertOpen` sets `ABANDONED` and then throws, so that write is rolled back; the effective status on read is still `ABANDONED`. HTTP 504 from the AI provider is not retried. There are no backend rules for "at most 6 options" or "no duplicate option text" on manual questions; only the frontend enforces them.
