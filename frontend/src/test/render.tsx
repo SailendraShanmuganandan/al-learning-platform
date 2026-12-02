@@ -37,8 +37,8 @@ export function currentLocation() {
 }
 
 interface RenderOptions {
-  /** Initial URL, e.g. '/orders/42?payment=return'. */
-  route?: string;
+  /** Initial URL, e.g. '/orders/42?payment=return', or an entry with router state. */
+  route?: string | { pathname: string; search?: string; state?: unknown };
   /** Route pattern for `ui`, so useParams works, e.g. '/orders/:orderId'. */
   path?: string;
   /** Log this user in before rendering. */
