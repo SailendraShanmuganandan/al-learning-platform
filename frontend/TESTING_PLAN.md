@@ -122,7 +122,28 @@ Doc note: `phase5-admin-frontend-notes.md` §3.4 already shows the correct bulk-
 2. **Editing an existing question loads blank options.** `features/learning-admin/pages/AdminQuestionFormPage.tsx:194` and `:387` read `o.text`, but the backend `QuestionOptionResponse` sends `optionText`. In edit mode every option input is empty, so saving fails validation or forces retyping. The "Archive and create replacement" prefill is also blank. Expected: `o.optionText ?? o.text`.
 3. **Invalid attempt id shows a spinner forever.** `features/learning-student/pages/StudentQuizAttemptPage.tsx`: when `attemptId` isn't a number, the effect returns early and `loading` stays `true`. Expected: an error state such as "attempt not found".
 
-Further bugs found while writing tests are listed in the final summary.
+Found while writing tests (each also has an `it.fails` test):
+
+4. **Doubled API base URL.** All 12 calls in `api/communicationApi.ts` pass `` `${API_BASE_URL}/api/...` `` into `apiFetch`, which adds the base URL again. Production (empty base) works. Local dev with `VITE_API_BASE_URL=http://localhost:8080` breaks announcements, the contact form and admin contact messages. Expected: pass the bare `/api/...` path. Test: `api/authApi.test.ts`.
+5. **Pending-order link never shows.** `features/orders/CheckoutPage.tsx` reads checkout error details from `err.data`, but `GlobalExceptionHandler` puts them at the top level (`body.putAll(details)`). The "View Pending Order #N" link for `VIDEO_PENDING_ORDER` never renders. Test: `CheckoutPage.test.tsx`.
+6. **Resource recommendations link to a broken URL.** `features/learning-student/recommendationHelper.ts` expects `target.kind === 'VIDEO'` and `target.slug`. The backend sends `kind: "PRODUCT"`, `productSlug`, `productType` and `owned`, so resource recommendations link to `/products/<numeric id>`, which the slug route can't resolve. Expected: `/my-videos/{productId}` for an owned video, otherwise `/products/{productSlug}`. Test: `recommendationHelper.test.ts`.
+7. **Diagnostic page crashes.** `GET /api/assessments/available-chapters` returns `List<SubjectAvailableChaptersDto>` (`[{ subjectId, subjectName, chapters: [{ chapterId, name, chapterOrder, eligibleCount }] }]`). `StudentDiagnosticPage` reads `res.chapters` and then throws while rendering (`availableChapters.reduce` on `undefined`), so the diagnostic assessment can't be started at all. Test: `StudentAssessmentStart.test.tsx`.
+8. **Reporter column always blank.** `AdminQuestionReportsPage` renders `rep.reporterName`, but the backend sends `reporter: { userId, fullName }`. Test: `AdminQuestionReportsPage.test.tsx`.
+9. **Admin analytics KPI always 0.** `AdminLearningOverviewPage` reads `totalStudentsWithData`, but the backend sends `totalStudentsWithAnyData`, so "Students with Evaluated Data" always shows 0. Test: `AdminLearningOverviewPage.test.tsx`.
+10. **Product filters silently dropped.** In `features/catalog/ProductsPage.tsx` the search debounce calls `updateParams` with the `searchParams` from an earlier render, 400 ms later. A filter changed in that window (right after the page loads, or right after typing a search) is silently reverted. Test: `ProductsPage.test.tsx`.
+
+Observations (not bugs; no failing tests):
+
+- **Accessibility:** these controls have no accessible name, so tests find them by placeholder, title or neighbouring text:
+  - the checkout address cards (`role="radiogroup"` around clickable `div`s);
+  - the question-bank pager buttons (icon only);
+  - the question-bank row checkboxes;
+  - the question-form topic, difficulty and language selects (labels without `htmlFor`).
+- **Native email check:** `ContactPage` has no `noValidate`, so the browser's own `type="email"` check runs first and the zod "valid email" message never appears.
+- **Edit mode needs a topic:** in the admin question form, "Save Changes" always takes the approve path, so it requires a topic even when editing a PENDING question.
+- **Admins can open student pages:** `ProtectedRoute` lets admins into student-only pages such as `/cart` and `/checkout`.
+- **No shared formatting:** currency is formatted in 12 separate places in two styles (`Rs. 1,200.00` and the `Intl` LKR format). No date is formatted with `Asia/Colombo`; dates show in the viewer's timezone.
+- **Old Node version:** Node 20 (CI and the frontend Dockerfile) reached end of life in April 2026.
 
 ## 8. Tooling decision
 
