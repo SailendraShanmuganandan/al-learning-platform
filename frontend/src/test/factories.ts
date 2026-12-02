@@ -5,6 +5,8 @@
  * normalizers get exercised. Learning and admin DTOs are camelCase.
  */
 
+import type { FulfillmentStatus, PaymentStatus } from '../api/orderApi';
+
 let seq = 1000;
 export const nextId = () => ++seq;
 export const resetIds = () => {
@@ -196,8 +198,8 @@ export function makeOrderWire(overrides: Record<string, unknown> = {}) {
   return {
     order_id: 42,
     user_id: 7,
-    payment_status: 'PENDING',
-    fulfillment_status: 'PENDING',
+    payment_status: 'PENDING' as PaymentStatus,
+    fulfillment_status: 'PENDING' as FulfillmentStatus,
     subtotal: 1200,
     delivery_fee: 350,
     total_amount: 1550,

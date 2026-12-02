@@ -3,6 +3,7 @@ import { http, HttpResponse } from 'msw';
 import { server } from '../../../test/server';
 import { renderWithProviders } from '../../../test/render';
 import { makeAdmin, makeApiError, makeOrderItemWire, makeOrderWire } from '../../../test/factories';
+import type { FulfillmentStatus } from '../../../api/orderApi';
 import AdminOrderDetailPage from './AdminOrderDetailPage';
 
 /** commerce/dto/AdminOrderDetail: the order plus customer and payments. */
@@ -27,7 +28,7 @@ function serve(order: ReturnType<typeof adminOrder>) {
       patches.push(body);
       current = {
         ...current,
-        fulfillment_status: body.status as string,
+        fulfillment_status: body.status as FulfillmentStatus,
         courier_name: (body.courierName as string) ?? current.courier_name,
         tracking_number: (body.trackingNumber as string) ?? current.tracking_number,
       };

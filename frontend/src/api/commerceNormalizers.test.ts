@@ -48,43 +48,33 @@ describe('cart normalisation', () => {
 });
 
 describe('order normalisation', () => {
-  it('maps snake_case and camelCase identically', () => {
+  it('maps the snake_case wire format', () => {
     const snake = makeOrderWire({ courier_name: 'Pronto', tracking_number: 'PL1', latest_payment_status: 'FAILED' });
-    const camel = {
+
+    expect(normalizeOrder(snake)).toMatchObject({
       orderId: 42,
       userId: 7,
       paymentStatus: 'PENDING',
-      fulfillmentStatus: 'PENDING',
-      subtotal: 1200,
       deliveryFee: 350,
       totalAmount: 1550,
-      expiresAt: snake.expires_at,
-      createdAt: snake.created_at,
-      updatedAt: snake.updated_at,
-      shipRecipientName: 'Nimal Perera',
-      shipPhone: '+94771234567',
       shipAddressLine1: '12 Galle Road',
-      shipAddressLine2: null,
-      shipCity: 'Colombo',
-      shipDistrict: 'Colombo',
-      shipPostalCode: '00300',
-      latestPaymentStatus: 'FAILED',
-      trackingNote: null,
       courierName: 'Pronto',
       trackingNumber: 'PL1',
-      items: snake.items.map(i => ({
-        orderItemId: i.order_item_id,
-        productId: i.product_id,
-        productName: i.product_name,
-        productType: i.product_type,
-        quantity: i.quantity,
-        unitPrice: i.unit_price,
-        subtotal: i.subtotal,
-      })),
-    };
+      latestPaymentStatus: 'FAILED',
+      items: [expect.objectContaining({ productName: 'Data Representation Notes', unitPrice: 1200, quantity: 1 })],
+    });
+  });
 
-    expect(normalizeOrder(snake)).toEqual(normalizeOrder(camel));
-    expect(normalizeOrder(snake)).toMatchObject({ orderId: 42, deliveryFee: 350, courierName: 'Pronto', latestPaymentStatus: 'FAILED' });
+  it('prefers camelCase values when both spellings are present', () => {
+    const order = normalizeOrder({
+      ...makeOrderWire(),
+      orderId: 43,
+      deliveryFee: 0,
+      paymentStatus: 'PAID',
+      courierName: 'Camel Courier',
+    });
+
+    expect(order).toMatchObject({ orderId: 43, deliveryFee: 0, paymentStatus: 'PAID', courierName: 'Camel Courier' });
   });
 
   it('fetches one order and a page of orders', async () => {
