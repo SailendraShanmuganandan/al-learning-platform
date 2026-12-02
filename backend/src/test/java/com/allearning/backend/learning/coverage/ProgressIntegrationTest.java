@@ -111,7 +111,7 @@ class ProgressIntegrationTest extends LearningIntegrationTestSupport {
     void minimumAnswersPerChapter() throws Exception {
         ChapterFixture four = chapterWith("Four answers", 1, 5);
         ChapterFixture five = chapterWith("Five answers", 2, 5);
-        ChapterFixture none = chapterWith("No answers", 3, 5);
+        chapterWith("No answers", 3, 5);
         OffsetDateTime now = OffsetDateTime.now();
         completedAttempt(student, four.quiz(), four.questions(), results(4, 4), now);
         completedAttempt(student, five.quiz(), five.questions(), results(5, 5), now);
@@ -130,7 +130,7 @@ class ProgressIntegrationTest extends LearningIntegrationTestSupport {
     @Test
     @DisplayName("A chapter with fewer than 5 approved questions is NO_QUESTIONS, even with answers")
     void chaptersWithoutEnoughApprovedQuestionsAreNoQuestions() throws Exception {
-        ChapterFixture empty = chapterWith("Empty", 1, 0);
+        chapterWith("Empty", 1, 0);
         ChapterFixture four = chapterWith("Only four", 2, 4);
         completedAttempt(student, four.quiz(), four.questions(), results(8, 8), OffsetDateTime.now());
 
