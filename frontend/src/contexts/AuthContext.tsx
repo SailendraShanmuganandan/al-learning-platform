@@ -1,35 +1,6 @@
-import React, {
-  createContext,
-  useCallback,
-  useContext,
-  useEffect,
-  useMemo,
-  useState,
-} from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { getCurrentUser, loginUser, type AuthResponse, type LoginPayload, type UserResponse } from '../api/authApi';
-
-// ---------------------------------------------------------------------------
-// Types
-// ---------------------------------------------------------------------------
-
-interface AuthState {
-  user: UserResponse | null;
-  token: string | null;
-  isLoading: boolean;
-}
-
-interface AuthContextValue extends AuthState {
-  login: (payload: LoginPayload) => Promise<void>;
-  logout: () => void;
-  updateUser: (user: UserResponse) => void;
-  isAuthenticated: boolean;
-}
-
-// ---------------------------------------------------------------------------
-// Context
-// ---------------------------------------------------------------------------
-
-const AuthContext = createContext<AuthContextValue | null>(null);
+import { AuthContext, type AuthContextValue, type AuthState } from './useAuth';
 
 const SESSION_TOKEN_KEY = 'al_session_token';
 
@@ -91,14 +62,3 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
 
-// ---------------------------------------------------------------------------
-// Hook
-// ---------------------------------------------------------------------------
-
-export function useAuth(): AuthContextValue {
-  const ctx = useContext(AuthContext);
-  if (!ctx) {
-    throw new Error('useAuth must be used inside <AuthProvider>');
-  }
-  return ctx;
-}

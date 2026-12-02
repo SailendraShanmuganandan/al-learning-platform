@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { useAuth } from '../../../contexts/AuthContext';
+import { useAuth } from '../../../contexts/useAuth';
 import { getStudentLearningOverview, getAssessmentOnboardingStatus } from '../api';
 import type { StudentLearningOverviewResponse } from '../types';
 import { RecommendationCard } from '../components/RecommendationCard';

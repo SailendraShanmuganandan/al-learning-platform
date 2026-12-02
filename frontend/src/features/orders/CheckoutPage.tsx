@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
-import { useCart } from '../../contexts/CartContext';
+import { useCart } from '../../contexts/useCart';
 import { getCart, type CartResponse } from '../../api/cartApi';
 import { listAddresses, type AddressResponse } from '../../api/userApi';
 import { createOrder } from '../../api/orderApi';

@@ -4,7 +4,8 @@ import { http, HttpResponse } from 'msw';
 import { server } from '../test/server';
 import { loginAs } from '../test/render';
 import { makeApiError, makeAuthResponse, makeStudent } from '../test/factories';
-import { AuthProvider, useAuth } from './AuthContext';
+import { AuthProvider } from './AuthContext';
+import { useAuth } from './useAuth';
 
 const TOKEN_KEY = 'al_session_token';
 

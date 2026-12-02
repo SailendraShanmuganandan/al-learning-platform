@@ -5,7 +5,8 @@ import { server } from '../test/server';
 import { loginAs } from '../test/render';
 import { makeAdmin, makeCartItemWire, makeCartWire, makeStudent } from '../test/factories';
 import { AuthProvider } from './AuthContext';
-import { CartProvider, useCart } from './CartContext';
+import { CartProvider } from './CartContext';
+import { useCart } from './useCart';
 
 const handle: { current?: ReturnType<typeof useCart> } = {};
 

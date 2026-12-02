@@ -22,7 +22,8 @@ const registerSchema = z.object({
     .regex(/^(\+[1-9]\d{6,14})?$/, 'Phone must be in E.164 format (e.g. +1234567890)')
     .optional()
     .or(z.literal('')),
-  acceptTerms: z.literal(true, {
+  // A checkbox starts unchecked (false), so validate a boolean that must be true.
+  acceptTerms: z.boolean().refine(v => v === true, {
     message: 'You must accept the Terms of Service and Privacy Policy to register',
   }),
 });
@@ -49,7 +50,7 @@ export function RegisterForm({ onSubmit, onSuccess }: RegisterFormProps) {
       email: '',
       password: '',
       phone: '',
-      acceptTerms: false as any,
+      acceptTerms: false,
     },
   });
 

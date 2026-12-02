@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
-import { useAuth } from '../../../contexts/AuthContext';
+import { useAuth } from '../../../contexts/useAuth';
 import { getChapterQuizAvailability, startQuizAttempt } from '../api';
 import type { QuizAvailabilityResponse } from '../types';
 import { LEARNING_ROUTES } from '../routes';

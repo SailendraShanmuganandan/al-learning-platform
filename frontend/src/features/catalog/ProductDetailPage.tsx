@@ -1,8 +1,8 @@
 import { useState, useEffect } from 'react';
 import { Link, useParams, useNavigate } from 'react-router-dom';
 import { PageContainer } from '../../components/layout/PageContainer';
-import { useAuth } from '../../contexts/AuthContext';
-import { useCart } from '../../contexts/CartContext';
+import { useAuth } from '../../contexts/useAuth';
+import { useCart } from '../../contexts/useCart';
 import {
   getPublicProductBySlug,
   type PublicProductDetailResponse,

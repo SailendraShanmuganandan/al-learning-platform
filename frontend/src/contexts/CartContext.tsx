@@ -1,11 +1,6 @@
-import React, {
-  createContext,
-  useCallback,
-  useContext,
-  useEffect,
-  useState,
-} from 'react';
-import { useAuth } from './AuthContext';
+import React, { useCallback, useEffect, useState } from 'react';
+import { useAuth } from './useAuth';
+import { CartContext } from './useCart';
 import {
   getCart,
   addToCart as apiAddToCart,
@@ -14,19 +9,6 @@ import {
   clearCart as apiClearCart,
   type CartResponse,
 } from '../api/cartApi';
-
-interface CartContextValue {
-  cart: CartResponse | null;
-  isLoading: boolean;
-  itemCount: number;
-  refreshCart: () => Promise<void>;
-  addItem: (productId: number, quantity: number) => Promise<void>;
-  updateQuantity: (itemId: number, quantity: number) => Promise<void>;
-  removeItem: (itemId: number) => Promise<void>;
-  clear: () => Promise<void>;
-}
-
-const CartContext = createContext<CartContextValue | null>(null);
 
 export function CartProvider({ children }: { children: React.ReactNode }) {
   const { user, isAuthenticated } = useAuth();
@@ -107,12 +89,4 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       {children}
     </CartContext.Provider>
   );
-}
-
-export function useCart() {
-  const context = useContext(CartContext);
-  if (!context) {
-    throw new Error('useCart must be used within a CartProvider');
-  }
-  return context;
 }
