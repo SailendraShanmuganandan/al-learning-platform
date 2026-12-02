@@ -87,6 +87,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
         "spring.flyway.enabled=false",
         // Background schedulers must not race the tests; they call scheduled methods directly.
         "app.learning.study-session-cleanup-interval=86400000",
+        "app.generation.cleanup-cron=-",
         "app.ai.provider=mock",
         "app.ai.min-interval-ms=0",
         "app.ai.global-daily-call-cap=0"
