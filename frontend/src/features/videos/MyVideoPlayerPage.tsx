@@ -3,6 +3,7 @@ import { Link, useParams, useNavigate } from 'react-router-dom';
 import { videoApi, type MyVideoDetail } from '../../api/videoApi';
 import { PageContainer } from '../../components/layout/PageContainer';
 import { PageHeader } from '../../components/layout/PageHeader';
+import { apiErrorMessage, asApiError } from '../../api/errors';
 import {
   Loader2,
   AlertCircle,
@@ -57,9 +58,9 @@ export default function MyVideoPlayerPage() {
       .then((data) => {
         setVideo(data);
       })
-      .catch((err: any) => {
-        setError(err.message || 'Failed to load video player.');
-        setErrorCode(err.code || null);
+      .catch((err: unknown) => {
+        setError(apiErrorMessage(err, 'Failed to load video player.'));
+        setErrorCode(asApiError(err).code || null);
       })
       .finally(() => {
         setLoading(false);
