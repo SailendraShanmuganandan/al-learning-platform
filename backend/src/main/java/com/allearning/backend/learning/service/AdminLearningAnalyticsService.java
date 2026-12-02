@@ -254,7 +254,7 @@ public class AdminLearningAnalyticsService {
                 List<Boolean> window = answers.size() > 20 ? answers.subList(0, 20) : answers;
                 var perf = performanceCalculator.calculate(
                         window,
-                        answers.size(),
+                        learningProperties.getAccuracyWindow(),
                         PerformanceScope.TOPIC,
                         learningProperties
                 );
