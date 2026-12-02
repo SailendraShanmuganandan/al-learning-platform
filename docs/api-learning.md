@@ -440,3 +440,85 @@ Dashboard:
 ## Endpoint count
 
 This document covers 46 endpoints implemented by the learning controllers. The dashboard summary endpoint is administered by the core dashboard controller and is included above.
+
+## Verified response examples
+
+The JSON below was captured from the running application. The same shapes are asserted by the backend tests under `backend/src/test/java/com/allearning/backend/learning/coverage/`. Timestamps are shortened, and Spring's `pageable`/`sort` objects are omitted from paged responses (`content`, `totalElements`, `totalPages`, `number`, `size`, `first`, `last`, `empty`, `numberOfElements` are present).
+
+### `POST /api/admin/chapters/{chapterId}/questions` (201)
+Request, exactly as the admin question form builds it:
+```json
+{"topicId": 1, "questionText": "What is 1010 in decimal?", "difficulty": "MEDIUM", "language": "EN",
+ "explanation": "1010 = 8 + 2", "saveMode": "PENDING",
+ "options": [{"optionText": "8", "optionOrder": 1, "isCorrect": false},
+             {"optionText": "10", "optionOrder": 2, "isCorrect": true}]}
+```
+Response:
+```json
+{"questionId": 11, "quizId": 1, "topicId": 1, "topicName": "Binary", "questionText": "What is 1010 in decimal?",
+ "explanation": "1010 = 8 + 2", "difficulty": "MEDIUM", "language": "EN", "status": "PENDING", "source": "MANUAL",
+ "sourceDocumentId": null, "sourceDocumentRemoved": false, "sourceExcerpt": null, "createdBy": 1, "createdByName": "Admin",
+ "approvedBy": null, "approvedByName": null, "approvedAt": null, "optionsCount": 2, "answerCount": 0, "correctRate": null,
+ "openReportCount": 0, "createdAt": "2026-12-02T18:56:30+05:30", "updatedAt": "2026-12-02T18:56:30+05:30",
+ "options": [{"optionId": 31, "optionText": "8", "optionOrder": 1, "isCorrect": false},
+             {"optionId": 32, "optionText": "10", "optionOrder": 2, "isCorrect": true}]}
+```
+Validation failures return 400 with per-field messages, e.g. `{"status": 400, "error": "Bad Request", "message": "One or more fields have invalid values", "fields": {"questionText": "Question text cannot be empty"}}`.
+
+### `POST /api/admin/questions/bulk-status` (200)
+```json
+{"updatedIds": [1, 12], "skipped": []}
+```
+Each `skipped` entry has exactly two keys, `{"id": <questionId>, "reason": "<text>"}` (asserted in `AdminQuestionContractTest`).
+
+### `POST /api/questions/{questionId}/reports`
+201: `{"reportId": 1, "status": "OPEN"}`. A second report by the same student returns 409:
+```json
+{"code": "ALREADY_REPORTED", "error": "ALREADY_REPORTED", "message": "You have already reported this question", "status": 409, "timestamp": "2026-12-02T18:56:30+05:30"}
+```
+
+### `GET /api/admin/question-reports` (page item)
+```json
+{"reportId": 1, "questionId": 2, "questionText": "Binary question 2", "questionStatus": "APPROVED", "chapterId": 1,
+ "chapterName": "Data Representation", "reason": "WRONG_ANSWER", "comment": "The key says transport layer", "status": "OPEN",
+ "reporter": {"userId": 2, "fullName": "Nimal Perera"}, "createdAt": "2026-12-02T18:56:30+05:30", "resolvedBy": null, "resolvedAt": null}
+```
+
+### `GET /api/me/progress`
+```json
+{"overall": {"totalChapters": 1, "participatingChapters": 1, "assessedChapters": 1, "weakCount": 1, "developingCount": 0,
+             "strongCount": 0, "notEnoughDataCount": 0, "coveragePercent": 100.0, "averagePercent": 40.0},
+ "subjects": [{"subjectId": 1, "subjectName": "ICT", "summary": {"...": "same fields as overall"},
+               "chapters": [{"chapterId": 1, "chapterName": "Data Representation", "chapterOrder": 1, "state": "WEAK",
+                             "answerCount": 10, "accuracy": 0.4, "percent": 40, "level": "WEAK", "trend": null}]}]}
+```
+`state` is `WEAK`, `DEVELOPING`, `STRONG`, `NOT_ENOUGH_DATA` (fewer than 5 answers) or `NO_QUESTIONS` (fewer than 5 eligible approved questions).
+
+### `GET /api/admin/learning-analytics/overview`
+```json
+{"totalStudentsWithAnyData": 1, "totalGradedAnswers": 10,
+ "chapters": [{"chapterId": 1, "chapterName": "Data Representation", "subjectId": 1, "subjectName": "ICT", "studentsWithData": 1,
+               "weakCount": 1, "developingCount": 0, "strongCount": 0, "weakPercent": 100.0, "averageAccuracy": 0.4, "totalGradedAnswers": 10}]}
+```
+
+### `POST /api/me/study-sessions` (201)
+```json
+{"sessionId": 1, "durationMinutes": 10, "status": "ACTIVE", "resumed": false, "startedAt": "2026-12-02T18:56:31+05:30",
+ "endsAt": "2026-12-02T19:06:31+05:30", "remainingSeconds": 599, "attemptId": 2, "questionCount": 4,
+ "items": [{"itemId": 1, "order": 1, "itemType": "PRACTICE", "completed": false, "chapterName": "Data Representation", "topicName": "Binary"}]}
+```
+(`items` is shortened to one entry. `questionCount` should be 5 for a 10-minute session when enough questions exist. The lower value is a known sampling bug, covered by a `@Disabled` test in `StudySessionIntegrationTest`.)
+`GET /api/me/study-sessions` page item: `{"sessionId": 1, "durationMinutes": 10, "status": "ACTIVE", "startedAt": "2026-12-02T18:56:31+05:30"}`.
+
+### `NOT_ENOUGH_QUESTIONS` (409)
+```json
+{"code": "NOT_ENOUGH_QUESTIONS", "error": "NOT_ENOUGH_QUESTIONS", "status": 409, "requested": 10, "found": 3, "chapterId": 2,
+ "reason": "Not enough eligible questions in chapter 2",
+ "message": "Not enough questions: requested 10, found 3 for chapter 2. Not enough eligible questions in chapter 2",
+ "timestamp": "2026-12-02T18:56:31+05:30"}
+```
+
+### `GET /api/me/learning/advice` with student AI features disabled
+```json
+{"advice": null}
+```
