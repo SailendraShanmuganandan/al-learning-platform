@@ -386,3 +386,83 @@ export function makeAdminQuestion(overrides: Record<string, unknown> = {}) {
 export function makeTopic(overrides: Record<string, unknown> = {}) {
   return { topicId: 11, chapterId: 3, name: 'Binary', status: 'ACTIVE', questionCount: 3, ...overrides };
 }
+
+// ---------------------------------------------------------------------------
+// Addresses — user/dto/AddressResponse (camelCase)
+// ---------------------------------------------------------------------------
+
+export function makeAddress(overrides: Record<string, unknown> = {}) {
+  return {
+    addressId: 31,
+    userId: 7,
+    recipientName: 'Nimal Perera',
+    phone: '+94771234567',
+    addressLine1: '12 Galle Road',
+    addressLine2: null,
+    city: 'Colombo',
+    district: 'Colombo',
+    postalCode: '00300',
+    isDefault: true,
+    createdAt: ts,
+    updatedAt: ts,
+    ...overrides,
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Public catalog — catalog/dto/PublicProduct{Summary,Detail}Response (id/type/inStock)
+// ---------------------------------------------------------------------------
+
+export function makePublicProduct(overrides: Record<string, unknown> = {}) {
+  const id = (overrides.id as number) ?? 501;
+  const type = (overrides.type as string) ?? 'PHYSICAL_NOTE';
+  const isNote = type === 'PHYSICAL_NOTE';
+  return {
+    id,
+    name: isNote ? 'Data Representation Notes' : 'Networking Video Course',
+    slug: isNote ? 'data-representation-notes' : 'networking-video-course',
+    description: 'Exam-focused material.',
+    type,
+    price: isNote ? 1200 : 2500,
+    thumbnailUrl: null,
+    chapters: [{ chapterId: 3, name: 'Data Representation', subjectName: 'ICT' }],
+    pageCount: isNote ? 40 : null,
+    inStock: isNote ? true : null,
+    durationSeconds: isNote ? null : 5400,
+    videoDescription: isNote ? null : 'Full lesson.',
+    hasAttachmentPdf: false,
+    attachmentPdfName: null,
+    attachmentPdfSize: null,
+    chapterCount: 1,
+    ...overrides,
+  };
+}
+
+// ---------------------------------------------------------------------------
+// My videos — commerce/dto/MyVideo{Summary,Detail}Response (mixed casing on the wire)
+// ---------------------------------------------------------------------------
+
+export function makeMyVideo(overrides: Record<string, unknown> = {}) {
+  return {
+    productId: 777,
+    slug: 'networking-video-course',
+    name: 'Networking Video Course',
+    thumbnail_url: null,
+    duration_seconds: 5400,
+    description: 'Full lesson.',
+    purchased_at: ts,
+    hasAttachmentPdf: false,
+    ...overrides,
+  };
+}
+
+export function makeMyVideoDetail(overrides: Record<string, unknown> = {}) {
+  return {
+    ...makeMyVideo(),
+    embedUrl: 'https://iframe.mediadelivery.net/embed/1/abc?token=signed&expires=9999999999',
+    expiresAt: new Date(Date.now() + 2 * 3600_000).toISOString(),
+    attachmentPdfName: null,
+    attachmentPdfSize: null,
+    ...overrides,
+  };
+}
