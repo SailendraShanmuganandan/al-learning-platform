@@ -11,11 +11,20 @@ export default function LoginPage() {
   // Where to go after login — the protected page or returnUrl they originally tried to visit
   const searchParams = new URLSearchParams(location.search);
   const returnUrl = searchParams.get('returnUrl');
-  const defaultDestination = user?.role === 'ADMIN' ? '/admin' : '/dashboard';
+  const isAdmin = user?.role === 'ADMIN';
+  const defaultDestination = isAdmin ? '/admin' : '/dashboard';
+  const requested: string | null =
+    returnUrl || (location.state as { from?: { pathname: string } })?.from?.pathname || null;
+
+  // The requested path may be left over from a previous session (e.g. the page the
+  // last user was on when they signed out). Only honour it if it belongs to the
+  // area of the account that just signed in; otherwise land on that role's home.
+  const isAdminPath = (p: string) => p === '/admin' || p.startsWith('/admin/');
+  const isSafeInternal = (p: string) => p.startsWith('/') && !p.startsWith('//');
   const from: string =
-    returnUrl ||
-    (location.state as { from?: { pathname: string } })?.from?.pathname ||
-    defaultDestination;
+    requested && isSafeInternal(requested) && isAdminPath(requested) === isAdmin
+      ? requested
+      : defaultDestination;
 
   // If already authenticated, redirect out of the login page immediately
   useEffect(() => {
