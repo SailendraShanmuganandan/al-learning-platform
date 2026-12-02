@@ -41,6 +41,17 @@ export default defineConfig({
       ],
       reporter: ['text-summary', 'html', 'lcov', 'json-summary'],
       reportsDirectory: './coverage',
+      // Set just under what the suite measured when it was introduced
+      // (statements 43.5%, branches 40.8%, functions 37.5%, lines 45.0%) so
+      // coverage can't silently drop. Raise these as untested areas (profile,
+      // addresses, classes, home, large admin pages) get tests; aim for ~60%
+      // next and ~75% on lines/statements longer term.
+      thresholds: {
+        statements: 43,
+        branches: 40,
+        functions: 37,
+        lines: 44,
+      },
     },
   },
 })

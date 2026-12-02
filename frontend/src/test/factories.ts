@@ -192,7 +192,7 @@ export function makeOrderItemWire(overrides: Record<string, unknown> = {}) {
 }
 
 export function makeOrderWire(overrides: Record<string, unknown> = {}) {
-  const items = (overrides.items as unknown[]) ?? [makeOrderItemWire()];
+  const items = (overrides.items as ReturnType<typeof makeOrderItemWire>[] | undefined) ?? [makeOrderItemWire()];
   return {
     order_id: 42,
     user_id: 7,
@@ -207,14 +207,14 @@ export function makeOrderWire(overrides: Record<string, unknown> = {}) {
     ship_recipient_name: 'Nimal Perera',
     ship_phone: '+94771234567',
     ship_address_line_1: '12 Galle Road',
-    ship_address_line_2: null,
+    ship_address_line_2: null as string | null,
     ship_city: 'Colombo',
     ship_district: 'Colombo',
     ship_postal_code: '00300',
-    latest_payment_status: null,
-    tracking_note: null,
-    courier_name: null,
-    tracking_number: null,
+    latest_payment_status: null as string | null,
+    tracking_note: null as string | null,
+    courier_name: null as string | null,
+    tracking_number: null as string | null,
     ...overrides,
     items,
   };

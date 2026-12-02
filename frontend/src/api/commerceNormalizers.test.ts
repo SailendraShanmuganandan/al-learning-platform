@@ -1,6 +1,6 @@
 import { http, HttpResponse } from 'msw';
 import { server } from '../test/server';
-import { makeCartItemWire, makeCartWire, makeOrderItemWire, makeOrderWire, makePage } from '../test/factories';
+import { makeCartItemWire, makeCartWire, makeOrderWire, makePage } from '../test/factories';
 import { getCart } from './cartApi';
 import { getMyOrders, getOrder, normalizeOrder } from './orderApi';
 
@@ -72,7 +72,7 @@ describe('order normalisation', () => {
       trackingNote: null,
       courierName: 'Pronto',
       trackingNumber: 'PL1',
-      items: snake.items.map((i: ReturnType<typeof makeOrderItemWire>) => ({
+      items: snake.items.map(i => ({
         orderItemId: i.order_item_id,
         productId: i.product_id,
         productName: i.product_name,

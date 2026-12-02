@@ -1,3 +1,4 @@
+import { Component, type ReactNode } from 'react';
 import { screen } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
 import { Route } from 'react-router-dom';
@@ -60,13 +61,38 @@ describe('StudentOverallQuizPage', () => {
   });
 });
 
+/**
+ * Contains a render crash so a known-bug test fails on its assertion instead of
+ * leaking an uncaught exception into the run (which would fail CI).
+ */
+class CrashBoundary extends Component<{ children: ReactNode }, { crashed: boolean }> {
+  state = { crashed: false };
+  static getDerivedStateFromError() {
+    return { crashed: true };
+  }
+  render() {
+    return this.state.crashed ? <p>page crashed</p> : this.props.children;
+  }
+}
+
+const diagnosticPage = (
+  <CrashBoundary>
+    <StudentDiagnosticPage />
+  </CrashBoundary>
+);
+
 describe('StudentDiagnosticPage', () => {
+  beforeEach(() => {
+    // React logs errors caught by a boundary; keep the output readable.
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+  });
+
   // Same bug as below: with the real response shape the page throws while
   // rendering ("Cannot read properties of undefined (reading 'reduce')"), so
   // not even "Skip for now" is reachable.
   it.fails('lets a student skip and remembers the choice [bug: page crashes on real response]', async () => {
     server.use(http.get('/api/assessments/available-chapters', () => HttpResponse.json(availableChaptersWire)));
-    const { user } = renderWithProviders(<StudentDiagnosticPage />, {
+    const { user } = renderWithProviders(diagnosticPage, {
       user: makeStudent({ userId: 7 }),
       routes: <Route path="/learning" element={<h1>Learning center</h1>} />,
     });
@@ -90,7 +116,7 @@ describe('StudentDiagnosticPage', () => {
         return HttpResponse.json({ assessmentId: 13 }, { status: 201 });
       }),
     );
-    const { user } = renderWithProviders(<StudentDiagnosticPage />, { user: makeStudent(), routes: runnerRoute });
+    const { user } = renderWithProviders(diagnosticPage, { user: makeStudent(), routes: runnerRoute });
 
     await user.click(await screen.findByRole('button', { name: /Begin Assessment/ }, { timeout: 2000 }));
 

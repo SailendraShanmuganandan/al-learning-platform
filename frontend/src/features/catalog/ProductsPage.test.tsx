@@ -1,4 +1,4 @@
-import { screen } from '@testing-library/react';
+import { act, screen } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
 import { server } from '../../test/server';
 import { renderWithProviders } from '../../test/render';
@@ -29,9 +29,16 @@ describe('ProductsPage', () => {
   });
 
   it('filters by type and sorts by price through the API', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true, toFake: ['setTimeout', 'clearTimeout'] });
     const requests = serve();
-    const { user } = renderWithProviders(<ProductsPage />, { route: '/products', path: '/products' });
+    const { user } = renderWithProviders(<ProductsPage />, {
+      route: '/products',
+      path: '/products',
+      advanceTimers: ms => vi.advanceTimersByTime(ms),
+    });
     await screen.findByText('Data Representation Notes');
+    // Let the 400 ms search debounce settle first (see the it.fails below).
+    await act(() => vi.advanceTimersByTimeAsync(500));
 
     await user.selectOptions(screen.getByDisplayValue('All types'), 'VIDEO');
     await user.selectOptions(screen.getByDisplayValue('Newest first'), 'price_asc');
@@ -41,6 +48,27 @@ describe('ProductsPage', () => {
       expect(last.get('type')).toBe('VIDEO');
       expect(last.get('sort')).toBe('price_asc');
     });
+  });
+
+  // BUG (found while testing): the debounced search effect calls updateParams
+  // with the searchParams captured at the previous render, 400 ms later. Any
+  // filter chosen inside that window (e.g. right after the page loads, or
+  // right after typing in search) is overwritten and silently dropped.
+  it.fails('keeps a filter chosen right after the page loads [bug: stale debounce closure]', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true, toFake: ['setTimeout', 'clearTimeout'] });
+    const requests = serve();
+    const { user } = renderWithProviders(<ProductsPage />, {
+      route: '/products',
+      path: '/products',
+      advanceTimers: ms => vi.advanceTimersByTime(ms),
+    });
+    await screen.findByText('Data Representation Notes');
+
+    await user.selectOptions(screen.getByDisplayValue('All types'), 'VIDEO');
+    await act(() => vi.advanceTimersByTimeAsync(500));
+
+    expect(screen.getByDisplayValue('Videos')).toBeInTheDocument();
+    expect(requests.at(-1)!.get('type')).toBe('VIDEO');
   });
 
   it('shows an empty state', async () => {

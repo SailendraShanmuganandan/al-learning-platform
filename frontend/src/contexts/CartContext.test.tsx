@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { act, render, screen } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
 import { server } from '../test/server';
@@ -6,12 +7,22 @@ import { makeAdmin, makeCartItemWire, makeCartWire, makeStudent } from '../test/
 import { AuthProvider } from './AuthContext';
 import { CartProvider, useCart } from './CartContext';
 
-let api: ReturnType<typeof useCart>;
+const handle: { current?: ReturnType<typeof useCart> } = {};
 
 function Probe() {
-  api = useCart();
-  return <p>items: {api.itemCount}</p>;
+  const cart = useCart();
+  useEffect(() => {
+    handle.current = cart;
+  });
+  return <p>items: {cart.itemCount}</p>;
 }
+
+const api = {
+  addItem: (...args: Parameters<ReturnType<typeof useCart>['addItem']>) => handle.current!.addItem(...args),
+  updateQuantity: (...args: Parameters<ReturnType<typeof useCart>['updateQuantity']>) =>
+    handle.current!.updateQuantity(...args),
+  removeItem: (...args: Parameters<ReturnType<typeof useCart>['removeItem']>) => handle.current!.removeItem(...args),
+};
 
 const renderCart = () =>
   render(
