@@ -1,13 +1,16 @@
 package com.allearning.backend.learning.generation.scheduler;
 
+import com.allearning.backend.config.ScheduledJobLocks;
 import com.allearning.backend.learning.entity.JobStatus;
 import com.allearning.backend.learning.entity.QuestionGenerationJob;
 import com.allearning.backend.learning.generation.config.QuestionGenerationConfig;
 import com.allearning.backend.learning.repository.QuestionGenerationJobRepository;
-import jakarta.annotation.PostConstruct;
+import net.javacrumbs.shedlock.spring.annotation.SchedulerLock;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.boot.context.event.ApplicationReadyEvent;
+import org.springframework.context.event.EventListener;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
@@ -32,13 +35,40 @@ public class StuckJobCleanupScheduler {
         this.config = config;
     }
 
-    @PostConstruct
+    /**
+     * Startup check, once the application is ready. Called through the Spring
+     * proxy (unlike the old {@code @PostConstruct} self-call), so it is
+     * transactional and shares the scheduled job's lock: instances starting
+     * together don't all run it.
+     */
+    @EventListener(ApplicationReadyEvent.class)
+    @SchedulerLock(
+            name = ScheduledJobLocks.GENERATION_STUCK_JOB_CLEANUP,
+            lockAtMostFor = "${app.scheduling.lock.generation-cleanup.at-most-for:PT10M}",
+            lockAtLeastFor = "${app.scheduling.lock.generation-cleanup.at-least-for:PT30S}"
+    )
+    @Transactional
     public void onStartup() {
         log.info("Running initial check for stuck question generation jobs on application startup...");
         cleanupStuckJobs();
     }
 
+    /** Every 2 minutes by default, on one instance at a time. */
     @Scheduled(cron = "${app.generation.cleanup-cron:0 */2 * * * *}")
+    @SchedulerLock(
+            name = ScheduledJobLocks.GENERATION_STUCK_JOB_CLEANUP,
+            lockAtMostFor = "${app.scheduling.lock.generation-cleanup.at-most-for:PT10M}",
+            lockAtLeastFor = "${app.scheduling.lock.generation-cleanup.at-least-for:PT30S}"
+    )
+    @Transactional
+    public void runScheduledCleanup() {
+        cleanupStuckJobs();
+    }
+
+    /**
+     * Fails RUNNING jobs started, and PENDING jobs created, more than the job
+     * timeout ago. Not locked; the scheduled entry points above hold the lock.
+     */
     @Transactional
     public int cleanupStuckJobs() {
         OffsetDateTime threshold = OffsetDateTime.now().minusMinutes(config.getJobTimeoutMinutes());

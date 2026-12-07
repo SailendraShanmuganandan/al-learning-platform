@@ -24,6 +24,8 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.server.ResponseStatusException;
 
@@ -142,8 +144,9 @@ public class QuestionGenerationJobService {
                     "A question generation job is already active (PENDING or RUNNING) for chapter " + chapterId);
         }
 
-        // 7. Dispatch asynchronous processing
-        asyncService.processJobAsync(saved.getJobId());
+        // 7. Dispatch asynchronous processing once the job row is committed;
+        //    dispatching earlier let the worker look for a row it couldn't see yet.
+        dispatchAfterCommit(saved.getJobId());
 
         return QuestionGenerationJobResponse.fromEntity(saved, doc.getDisplayName());
     }
@@ -182,6 +185,24 @@ public class QuestionGenerationJobService {
                 new JobStartRequest(uploaded.id(), questionCount, language),
                 adminUserId
         );
+    }
+
+    /**
+     * Starts the async worker after the surrounding transaction commits, so the
+     * worker always sees the PENDING row. Without a transaction (plain unit
+     * tests) it dispatches immediately. Nothing is dispatched on rollback.
+     */
+    private void dispatchAfterCommit(Long jobId) {
+        if (TransactionSynchronizationManager.isSynchronizationActive()) {
+            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                @Override
+                public void afterCommit() {
+                    asyncService.processJobAsync(jobId);
+                }
+            });
+        } else {
+            asyncService.processJobAsync(jobId);
+        }
     }
 
     @Transactional(readOnly = true)

@@ -17,7 +17,6 @@ import org.springframework.context.event.EventListener;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
-import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
@@ -470,7 +469,10 @@ public class StudySessionService implements StudySessionSubmissionGuard {
         }
     }
 
-    @Scheduled(fixedDelayString = "${app.learning.study-session-cleanup-interval:600000}")
+    /**
+     * Marks overdue ACTIVE sessions ABANDONED. Scheduled (and locked across
+     * instances) by {@code StudySessionCleanupScheduler}.
+     */
     public void cleanupExpiredSessions() {
         OffsetDateTime now = OffsetDateTime.now();
         List<StudySession> activeSessions = studySessionRepository.findByStatus(StudySessionStatus.ACTIVE);
