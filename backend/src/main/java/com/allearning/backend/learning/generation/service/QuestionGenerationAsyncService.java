@@ -72,16 +72,17 @@ public class QuestionGenerationAsyncService {
     public void processJobAsync(Long jobId) {
         log.info("Starting asynchronous processing for question generation job id={}", jobId);
 
+        // 1. Claim the job: PENDING -> RUNNING with startedAt, in one conditional
+        //    UPDATE, so only one worker can ever process a given job.
+        if (jobRepository.claimJob(jobId, JobStatus.PENDING, JobStatus.RUNNING, OffsetDateTime.now()) != 1) {
+            log.warn("Job id={} not found or no longer PENDING; skipping async processing", jobId);
+            return;
+        }
         QuestionGenerationJob job = jobRepository.findById(jobId).orElse(null);
         if (job == null) {
             log.warn("Job id={} not found for async processing", jobId);
             return;
         }
-
-        // 1. Mark RUNNING with startedAt
-        job.setStatus(JobStatus.RUNNING);
-        job.setStartedAt(OffsetDateTime.now());
-        job = jobRepository.save(job);
 
         try {
             // 2. Resolve quiz
