@@ -9,6 +9,11 @@ export interface SubjectResponse {
   status: 'ACTIVE' | 'INACTIVE';
   createdAt: string;
   updatedAt: string;
+  /**
+   * Read by SubjectsPage when present. The backend SubjectResponse does not
+   * include it today, so the page shows 'Syllabus'.
+   */
+  chaptersCount?: number;
 }
 
 export interface SubjectPayload {

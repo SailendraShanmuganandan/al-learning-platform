@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
 import { Outlet, NavLink, Link, useNavigate, useLocation } from 'react-router-dom';
-import { useAuth } from '../../contexts/AuthContext';
+import { useAuth } from '../../contexts/useAuth';
 import { getNeedsReviewCount } from '../../api/adminCommerceApi';
 import { getPendingClassRegistrationsCount } from '../../api/classApi';
 import { getUnreadContactMessagesCount } from '../../api/communicationApi';

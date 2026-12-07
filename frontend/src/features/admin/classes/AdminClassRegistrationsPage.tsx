@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useEffectEvent } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import {
   getAdminClassRegistrations,
@@ -102,8 +102,13 @@ export default function AdminClassRegistrationsPage() {
       .catch(() => {});
   }, []);
 
-  useEffect(() => {
+  // Reload when these filters change. The search box and date inputs apply on
+  // submit, so the effect reads their latest values without depending on them.
+  const reloadForFilters = useEffectEvent(() => {
     loadRegistrations();
+  });
+  useEffect(() => {
+    reloadForFilters();
   }, [classFilter, statusFilter, page]);
 
   async function loadRegistrations() {

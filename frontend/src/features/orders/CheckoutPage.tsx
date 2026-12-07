@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
-import { useCart } from '../../contexts/CartContext';
+import { useCart } from '../../contexts/useCart';
 import { getCart, type CartResponse } from '../../api/cartApi';
 import { listAddresses, type AddressResponse } from '../../api/userApi';
 import { createOrder } from '../../api/orderApi';
@@ -21,6 +21,12 @@ import {
   ShoppingCart,
   ExternalLink
 } from 'lucide-react';
+import { apiErrorMessage, asApiError } from '../../api/errors';
+
+/** Details the backend attaches to checkout conflicts (OrderServiceImpl). */
+interface CheckoutErrorDetails {
+  pendingOrderId?: number;
+}
 
 export default function CheckoutPage() {
   const { refreshCart } = useCart();
@@ -35,7 +41,7 @@ export default function CheckoutPage() {
   // Error handling state
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [errorCode, setErrorCode] = useState<string | null>(null);
-  const [errorDetails, setErrorDetails] = useState<any>(null);
+  const [errorDetails, setErrorDetails] = useState<CheckoutErrorDetails | null>(null);
 
   // Email verification state
   const [resendingEmail, setResendingEmail] = useState(false);
@@ -62,8 +68,8 @@ export default function CheckoutPage() {
         const defaultAddr = addressList.find(a => a.isDefault) || addressList[0];
         setSelectedAddressId(defaultAddr.addressId);
       }
-    } catch (err: any) {
-      setErrorMessage(err.message || 'Failed to load checkout details.');
+    } catch (err: unknown) {
+      setErrorMessage(apiErrorMessage(err, 'Failed to load checkout details.'));
     } finally {
       setLoading(false);
     }
@@ -105,11 +111,15 @@ export default function CheckoutPage() {
 
       // Navigate to order confirmation page
       navigate(`/orders/${createdOrder.orderId}/confirmation`);
-    } catch (err: any) {
-      const code = err.data?.code || err.code;
-      setErrorCode(code);
-      setErrorMessage(err.message || 'Failed to place order.');
-      setErrorDetails(err.data || {});
+    } catch (err: unknown) {
+      // OrderException bodies carry `code` and their details (e.g. pendingOrderId)
+      // at the top level (GlobalExceptionHandler: body.putAll(details)).
+      const apiErr = asApiError(err);
+      setErrorCode(apiErr.code ?? null);
+      setErrorMessage(apiErrorMessage(err, 'Failed to place order.'));
+      setErrorDetails({
+        pendingOrderId: typeof apiErr.pendingOrderId === 'number' ? apiErr.pendingOrderId : undefined,
+      });
     } finally {
       setSubmitting(false);
     }

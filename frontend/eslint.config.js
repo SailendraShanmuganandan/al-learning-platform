@@ -6,7 +6,7 @@ import tseslint from 'typescript-eslint'
 import { defineConfig, globalIgnores } from 'eslint/config'
 
 export default defineConfig([
-  globalIgnores(['dist']),
+  globalIgnores(['dist', 'coverage']),
   {
     files: ['**/*.{ts,tsx}'],
     extends: [
@@ -24,6 +24,17 @@ export default defineConfig([
       'react-hooks/set-state-in-effect': 'off',
       // react-hooks/immutability is too strict for our toggle patterns.
       'react-hooks/immutability': 'off',
+    },
+  },
+  {
+    // Test files and shared test helpers
+    files: ['src/**/*.test.{ts,tsx}', 'src/test/**/*.{ts,tsx}'],
+    languageOptions: {
+      globals: { ...globals.browser, ...globals.node, ...globals.vitest },
+    },
+    rules: {
+      // Test helpers export render utilities and factories alongside components.
+      'react-refresh/only-export-components': 'off',
     },
   },
 ])

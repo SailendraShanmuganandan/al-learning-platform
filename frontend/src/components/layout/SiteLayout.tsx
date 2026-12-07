@@ -1,4 +1,4 @@
-import { useAuth } from '../../contexts/AuthContext';
+import { useAuth } from '../../contexts/useAuth';
 import StudentLayout from './StudentLayout';
 import PublicLayout from './PublicLayout';
 

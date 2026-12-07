@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { useForm } from 'react-hook-form';
+import { useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import {
@@ -69,7 +69,7 @@ export default function AdminAnnouncementsPage() {
     register,
     handleSubmit,
     reset,
-    watch,
+    control,
     formState: { errors },
   } = useForm<AnnouncementFormData>({
     resolver: zodResolver(announcementFormSchema),
@@ -79,8 +79,8 @@ export default function AdminAnnouncementsPage() {
     },
   });
 
-  const titleVal = watch('title') || '';
-  const contentVal = watch('content') || '';
+  const titleVal = useWatch({ control, name: 'title' }) || '';
+  const contentVal = useWatch({ control, name: 'content' }) || '';
 
   useEffect(() => {
     loadAnnouncements(currentPage, statusFilter || undefined);

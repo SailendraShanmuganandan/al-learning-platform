@@ -1,5 +1,6 @@
 import { apiFetch } from './authApi';
 import type { PageResponse, OrderItem, PaymentStatus, FulfillmentStatus } from './orderApi';
+import { normalizeOrderItem, toDecimal, type Decimal, type OrderItemWire, type PaymentDetailWire, type SpringPageWire } from './wire';
 
 export interface AdminOrderListItem {
   orderId: number;
@@ -87,14 +88,106 @@ export interface PaymentFilterParams {
   size?: number;
 }
 
-function normalizeAdminOrderListItem(raw: any): AdminOrderListItem {
+/** commerce/dto/AdminOrderListItem */
+interface AdminOrderListItemWire {
+  order_id: number;
+  orderId?: number;
+  customer_name?: string;
+  customerName?: string;
+  customer_email?: string;
+  customerEmail?: string;
+  subtotal: Decimal;
+  delivery_fee: Decimal;
+  deliveryFee?: Decimal;
+  total_amount: Decimal;
+  totalAmount?: Decimal;
+  payment_status: PaymentStatus;
+  paymentStatus?: PaymentStatus;
+  fulfillment_status: FulfillmentStatus;
+  fulfillmentStatus?: FulfillmentStatus;
+  created_at: string;
+  createdAt?: string;
+  needs_review?: boolean;
+  needsReview?: boolean;
+}
+
+/** commerce/dto/AdminOrderDetail (nullable fields are NON_NULL, so may be absent). */
+interface AdminOrderDetailWire {
+  order_id: number;
+  orderId?: number;
+  customer_name?: string;
+  customerName?: string;
+  customer_email?: string;
+  customerEmail?: string;
+  customer_phone?: string | null;
+  customerPhone?: string | null;
+  subtotal: Decimal;
+  delivery_fee: Decimal;
+  deliveryFee?: Decimal;
+  total_amount: Decimal;
+  totalAmount?: Decimal;
+  payment_status: PaymentStatus;
+  paymentStatus?: PaymentStatus;
+  fulfillment_status: FulfillmentStatus;
+  fulfillmentStatus?: FulfillmentStatus;
+  tracking_note?: string | null;
+  trackingNote?: string | null;
+  courier_name?: string | null;
+  courierName?: string | null;
+  tracking_number?: string | null;
+  trackingNumber?: string | null;
+  expires_at: string;
+  expiresAt?: string;
+  created_at: string;
+  createdAt?: string;
+  ship_recipient_name?: string | null;
+  shipRecipientName?: string | null;
+  ship_phone?: string | null;
+  shipPhone?: string | null;
+  ship_address_line_1?: string | null;
+  shipAddressLine1?: string | null;
+  ship_address_line_2?: string | null;
+  shipAddressLine2?: string | null;
+  ship_city?: string | null;
+  shipCity?: string | null;
+  ship_district?: string | null;
+  shipDistrict?: string | null;
+  ship_postal_code?: string | null;
+  shipPostalCode?: string | null;
+  items?: OrderItemWire[];
+  payments?: PaymentDetailWire[];
+}
+
+/** commerce/dto/AdminPaymentListItem */
+interface AdminPaymentListItemWire {
+  payment_id: number;
+  paymentId?: number;
+  order_id: number;
+  orderId?: number;
+  amount: Decimal;
+  status?: string;
+  payment_status: string;
+  paymentStatus?: string;
+  transaction_reference?: string | null;
+  transactionReference?: string | null;
+  needs_review?: boolean;
+  needsReview?: boolean;
+  review_reason?: string | null;
+  reviewReason?: string | null;
+  paid_at?: string | null;
+  paidAt?: string | null;
+  created_at: string;
+  createdAt?: string;
+}
+
+function normalizeAdminOrderListItem(raw: AdminOrderListItemWire): AdminOrderListItem {
   return {
     orderId: raw.orderId ?? raw.order_id,
     customerName: raw.customerName ?? raw.customer_name ?? '—',
     customerEmail: raw.customerEmail ?? raw.customer_email ?? '—',
-    subtotal: typeof raw.subtotal === 'number' ? raw.subtotal : parseFloat(raw.subtotal ?? '0'),
-    deliveryFee: typeof raw.deliveryFee === 'number' ? raw.deliveryFee : parseFloat(raw.delivery_fee ?? raw.deliveryFee ?? '0'),
-    totalAmount: typeof raw.totalAmount === 'number' ? raw.totalAmount : parseFloat(raw.total_amount ?? raw.totalAmount ?? '0'),
+    subtotal: toDecimal(raw.subtotal),
+    deliveryFee: typeof raw.deliveryFee === 'number' ? raw.deliveryFee : toDecimal(raw.delivery_fee ?? raw.deliveryFee),
+    totalAmount: typeof raw.totalAmount === 'number' ? raw.totalAmount : toDecimal(raw.total_amount ?? raw.totalAmount),
     paymentStatus: raw.paymentStatus ?? raw.payment_status,
     fulfillmentStatus: raw.fulfillmentStatus ?? raw.fulfillment_status,
     createdAt: raw.createdAt ?? raw.created_at,
@@ -102,13 +195,14 @@ function normalizeAdminOrderListItem(raw: any): AdminOrderListItem {
   };
 }
 
-function normalizePaymentDetail(raw: any): AdminPaymentDetail {
+function normalizePaymentDetail(raw: PaymentDetailWire): AdminPaymentDetail {
   return {
-    paymentId: raw.paymentId ?? raw.payment_id,
+    // PaymentDetailResponse serialises its id as `id`.
+    paymentId: raw.paymentId ?? raw.payment_id ?? raw.id,
     orderId: raw.orderId ?? raw.order_id,
     paymentMethod: raw.paymentMethod ?? raw.payment_method,
     paymentStatus: raw.paymentStatus ?? raw.payment_status,
-    amount: typeof raw.amount === 'number' ? raw.amount : parseFloat(raw.amount ?? '0'),
+    amount: toDecimal(raw.amount),
     transactionReference: raw.transactionReference ?? raw.transaction_reference ?? null,
     paidAt: raw.paidAt ?? raw.paid_at ?? null,
     createdAt: raw.createdAt ?? raw.created_at,
@@ -120,15 +214,15 @@ function normalizePaymentDetail(raw: any): AdminPaymentDetail {
   };
 }
 
-function normalizeAdminOrderDetail(raw: any): AdminOrderDetail {
+function normalizeAdminOrderDetail(raw: AdminOrderDetailWire): AdminOrderDetail {
   return {
     orderId: raw.orderId ?? raw.order_id,
     customerName: raw.customerName ?? raw.customer_name ?? '—',
     customerEmail: raw.customerEmail ?? raw.customer_email ?? '—',
     customerPhone: raw.customerPhone ?? raw.customer_phone ?? null,
-    subtotal: typeof raw.subtotal === 'number' ? raw.subtotal : parseFloat(raw.subtotal ?? '0'),
-    deliveryFee: typeof raw.deliveryFee === 'number' ? raw.deliveryFee : parseFloat(raw.delivery_fee ?? raw.deliveryFee ?? '0'),
-    totalAmount: typeof raw.totalAmount === 'number' ? raw.totalAmount : parseFloat(raw.total_amount ?? raw.totalAmount ?? '0'),
+    subtotal: toDecimal(raw.subtotal),
+    deliveryFee: typeof raw.deliveryFee === 'number' ? raw.deliveryFee : toDecimal(raw.delivery_fee ?? raw.deliveryFee),
+    totalAmount: typeof raw.totalAmount === 'number' ? raw.totalAmount : toDecimal(raw.total_amount ?? raw.totalAmount),
     paymentStatus: raw.paymentStatus ?? raw.payment_status,
     fulfillmentStatus: raw.fulfillmentStatus ?? raw.fulfillment_status,
     trackingNote: raw.trackingNote ?? raw.tracking_note ?? null,
@@ -143,24 +237,16 @@ function normalizeAdminOrderDetail(raw: any): AdminOrderDetail {
     shipCity: raw.shipCity ?? raw.ship_city ?? null,
     shipDistrict: raw.shipDistrict ?? raw.ship_district ?? null,
     shipPostalCode: raw.shipPostalCode ?? raw.ship_postal_code ?? null,
-    items: (raw.items || []).map((it: any) => ({
-      orderItemId: it.orderItemId ?? it.order_item_id,
-      productId: it.productId ?? it.product_id,
-      productName: it.productName ?? it.product_name,
-      productType: it.productType ?? it.product_type,
-      quantity: it.quantity ?? 1,
-      unitPrice: typeof it.unitPrice === 'number' ? it.unitPrice : parseFloat(it.unit_price ?? it.unitPrice ?? '0'),
-      subtotal: typeof it.subtotal === 'number' ? it.subtotal : parseFloat(it.subtotal ?? '0'),
-    })),
+    items: (raw.items || []).map(normalizeOrderItem),
     payments: (raw.payments || []).map(normalizePaymentDetail),
   };
 }
 
-function normalizeAdminPaymentListItem(raw: any): AdminPaymentListItem {
+function normalizeAdminPaymentListItem(raw: AdminPaymentListItemWire): AdminPaymentListItem {
   return {
     paymentId: raw.paymentId ?? raw.payment_id,
     orderId: raw.orderId ?? raw.order_id,
-    amount: typeof raw.amount === 'number' ? raw.amount : parseFloat(raw.amount ?? '0'),
+    amount: toDecimal(raw.amount),
     status: raw.status ?? raw.paymentStatus ?? raw.payment_status,
     transactionReference: raw.transactionReference ?? raw.transaction_reference ?? null,
     needsReview: raw.needsReview ?? raw.needs_review ?? false,
@@ -183,7 +269,7 @@ export async function getAdminOrders(params: OrderFilterParams = {}): Promise<Pa
   if (params.page !== undefined) query.set('page', String(params.page));
   if (params.size !== undefined) query.set('size', String(params.size));
 
-  const raw = await apiFetch<any>(`/api/admin/orders?${query.toString()}`);
+  const raw = await apiFetch<SpringPageWire<AdminOrderListItemWire>>(`/api/admin/orders?${query.toString()}`);
   return {
     content: (raw.content || []).map(normalizeAdminOrderListItem),
     totalElements: raw.totalElements ?? 0,
@@ -195,7 +281,7 @@ export async function getAdminOrders(params: OrderFilterParams = {}): Promise<Pa
 }
 
 export async function getAdminOrderDetail(orderId: number): Promise<AdminOrderDetail> {
-  const raw = await apiFetch<any>(`/api/admin/orders/${orderId}`);
+  const raw = await apiFetch<AdminOrderDetailWire>(`/api/admin/orders/${orderId}`);
   return normalizeAdminOrderDetail(raw);
 }
 
@@ -229,7 +315,7 @@ export async function updateFulfillmentStatus(
     body.trackingNumber = trackingNumber;
     body.tracking_number = trackingNumber;
   }
-  const raw = await apiFetch<any>(`/api/admin/orders/${orderId}/fulfillment-status`, {
+  const raw = await apiFetch<AdminOrderDetailWire>(`/api/admin/orders/${orderId}/fulfillment-status`, {
     method: 'PATCH',
     body: JSON.stringify(body),
   });
@@ -246,7 +332,7 @@ export async function getAdminPayments(params: PaymentFilterParams = {}): Promis
   if (params.page !== undefined) query.set('page', String(params.page));
   if (params.size !== undefined) query.set('size', String(params.size));
 
-  const raw = await apiFetch<any>(`/api/admin/payments?${query.toString()}`);
+  const raw = await apiFetch<SpringPageWire<AdminPaymentListItemWire>>(`/api/admin/payments?${query.toString()}`);
   return {
     content: (raw.content || []).map(normalizeAdminPaymentListItem),
     totalElements: raw.totalElements ?? 0,
@@ -267,7 +353,7 @@ export async function getNeedsReviewCount(): Promise<number> {
 }
 
 export async function resolvePaymentReview(paymentId: number, note: string): Promise<AdminPaymentDetail> {
-  const raw = await apiFetch<any>(`/api/admin/payments/${paymentId}/resolve-review`, {
+  const raw = await apiFetch<PaymentDetailWire>(`/api/admin/payments/${paymentId}/resolve-review`, {
     method: 'PATCH',
     body: JSON.stringify({ note }),
   });
@@ -275,7 +361,7 @@ export async function resolvePaymentReview(paymentId: number, note: string): Pro
 }
 
 export async function refundPayment(paymentId: number, note: string): Promise<AdminPaymentDetail> {
-  const raw = await apiFetch<any>(`/api/admin/payments/${paymentId}/refund`, {
+  const raw = await apiFetch<PaymentDetailWire>(`/api/admin/payments/${paymentId}/refund`, {
     method: 'PATCH',
     body: JSON.stringify({ note }),
   });

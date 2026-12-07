@@ -1,4 +1,5 @@
 import { apiFetch } from './authApi';
+import { asApiError } from './errors';
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || '';
 
@@ -58,18 +59,16 @@ export const videoApi = {
           'Cache-Control': 'no-cache',
         },
       });
-    } catch (err: any) {
-      if (err.status === 403) {
-        const error = new Error(err.message || 'VIDEO_NOT_OWNED');
-        (error as any).status = 403;
-        (error as any).code = 'VIDEO_NOT_OWNED';
-        throw error;
+    } catch (err: unknown) {
+      const apiErr = asApiError(err);
+      if (apiErr.status === 403) {
+        throw Object.assign(new Error(apiErr.message || 'VIDEO_NOT_OWNED'), { status: 403, code: 'VIDEO_NOT_OWNED' });
       }
-      if (err.status === 503) {
-        const error = new Error(err.message || 'VIDEO_PLAYBACK_NOT_CONFIGURED');
-        (error as any).status = 503;
-        (error as any).code = 'VIDEO_PLAYBACK_NOT_CONFIGURED';
-        throw error;
+      if (apiErr.status === 503) {
+        throw Object.assign(new Error(apiErr.message || 'VIDEO_PLAYBACK_NOT_CONFIGURED'), {
+          status: 503,
+          code: 'VIDEO_PLAYBACK_NOT_CONFIGURED',
+        });
       }
       throw err;
     }

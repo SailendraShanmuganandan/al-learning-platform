@@ -6,7 +6,7 @@ import {
   User, Mail, Phone, Shield, CheckCircle2, AlertCircle,
   Edit3, Save, X, Loader2,
 } from 'lucide-react';
-import { useAuth } from '../../contexts/AuthContext';
+import { useAuth } from '../../contexts/useAuth';
 import { updateMyProfile, type UpdateProfilePayload } from '../../api/userApi';
 import type { ApiError } from '../../api/authApi';
 import { PageContainer } from '../../components/layout/PageContainer';

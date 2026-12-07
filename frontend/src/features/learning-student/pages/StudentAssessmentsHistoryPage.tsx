@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { useAuth } from '../../../contexts/AuthContext';
+import { useAuth } from '../../../contexts/useAuth';
 import { getMyAssessments } from '../api';
 import type { DiagnosticAssessmentResponse } from '../types';
 import { LEARNING_ROUTES } from '../routes';

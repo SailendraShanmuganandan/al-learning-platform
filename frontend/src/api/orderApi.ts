@@ -1,4 +1,5 @@
 import { apiFetch } from './authApi';
+import { normalizeOrderItem, toDecimal, type Decimal, type OrderItemWire, type SpringPageWire } from './wire';
 
 export type PaymentStatus = 'PENDING' | 'PAID' | 'FAILED' | 'REFUNDED' | 'EXPIRED';
 export type FulfillmentStatus = 'NOT_REQUIRED' | 'PENDING' | 'PROCESSING' | 'SHIPPED' | 'DELIVERED';
@@ -56,18 +57,71 @@ export interface CheckoutPayload {
   addressId?: number | null;
 }
 
+/** commerce/dto/OrderResponse (snake_case on the wire; camelCase also accepted). */
+export interface OrderWire {
+  order_id: number;
+  orderId?: number;
+  user_id: number;
+  userId?: number;
+  payment_status: PaymentStatus;
+  paymentStatus?: PaymentStatus;
+  fulfillment_status: FulfillmentStatus;
+  fulfillmentStatus?: FulfillmentStatus;
+  subtotal: Decimal;
+  delivery_fee: Decimal;
+  deliveryFee?: Decimal;
+  total_amount: Decimal;
+  totalAmount?: Decimal;
+  expires_at: string;
+  expiresAt?: string;
+  created_at: string;
+  createdAt?: string;
+  updated_at: string;
+  updatedAt?: string;
+  ship_recipient_name?: string | null;
+  shipRecipientName?: string | null;
+  ship_phone?: string | null;
+  shipPhone?: string | null;
+  ship_address_line_1?: string | null;
+  shipAddressLine1?: string | null;
+  ship_address_line_2?: string | null;
+  shipAddressLine2?: string | null;
+  ship_city?: string | null;
+  shipCity?: string | null;
+  ship_district?: string | null;
+  shipDistrict?: string | null;
+  ship_postal_code?: string | null;
+  shipPostalCode?: string | null;
+  items?: OrderItemWire[];
+  latest_payment_status?: string | null;
+  latestPaymentStatus?: string | null;
+  tracking_note?: string | null;
+  trackingNote?: string | null;
+  courier_name?: string | null;
+  courierName?: string | null;
+  tracking_number?: string | null;
+  trackingNumber?: string | null;
+}
+
+/** commerce/dto/PaymentCreateResponse (writes both checkoutUrl and checkout_url). */
+interface PaymentCreateWire {
+  checkoutUrl: string;
+  checkout_url?: string;
+  fields?: Record<string, string>;
+}
+
 /**
  * Normalizes snake_case or camelCase order response from backend.
  */
-export function normalizeOrder(raw: any): Order {
+export function normalizeOrder(raw: OrderWire): Order {
   return {
     orderId: raw.orderId ?? raw.order_id,
     userId: raw.userId ?? raw.user_id,
     paymentStatus: raw.paymentStatus ?? raw.payment_status,
     fulfillmentStatus: raw.fulfillmentStatus ?? raw.fulfillment_status,
-    subtotal: typeof raw.subtotal === 'number' ? raw.subtotal : parseFloat(raw.subtotal ?? '0'),
-    deliveryFee: typeof raw.deliveryFee === 'number' ? raw.deliveryFee : parseFloat(raw.delivery_fee ?? raw.deliveryFee ?? '0'),
-    totalAmount: typeof raw.totalAmount === 'number' ? raw.totalAmount : parseFloat(raw.total_amount ?? raw.totalAmount ?? '0'),
+    subtotal: toDecimal(raw.subtotal),
+    deliveryFee: typeof raw.deliveryFee === 'number' ? raw.deliveryFee : toDecimal(raw.delivery_fee ?? raw.deliveryFee),
+    totalAmount: typeof raw.totalAmount === 'number' ? raw.totalAmount : toDecimal(raw.total_amount ?? raw.totalAmount),
     expiresAt: raw.expiresAt ?? raw.expires_at,
     createdAt: raw.createdAt ?? raw.created_at,
     updatedAt: raw.updatedAt ?? raw.updated_at,
@@ -78,15 +132,7 @@ export function normalizeOrder(raw: any): Order {
     shipCity: raw.shipCity ?? raw.ship_city ?? null,
     shipDistrict: raw.shipDistrict ?? raw.ship_district ?? null,
     shipPostalCode: raw.shipPostalCode ?? raw.ship_postal_code ?? null,
-    items: (raw.items || []).map((it: any) => ({
-      orderItemId: it.orderItemId ?? it.order_item_id,
-      productId: it.productId ?? it.product_id,
-      productName: it.productName ?? it.product_name,
-      productType: it.productType ?? it.product_type,
-      quantity: it.quantity ?? 1,
-      unitPrice: typeof it.unitPrice === 'number' ? it.unitPrice : parseFloat(it.unit_price ?? it.unitPrice ?? '0'),
-      subtotal: typeof it.subtotal === 'number' ? it.subtotal : parseFloat(it.subtotal ?? '0'),
-    })),
+    items: (raw.items || []).map(normalizeOrderItem),
     latestPaymentStatus: raw.latestPaymentStatus ?? raw.latest_payment_status ?? null,
     trackingNote: raw.trackingNote ?? raw.tracking_note ?? null,
     courierName: raw.courierName ?? raw.courier_name ?? null,
@@ -96,7 +142,7 @@ export function normalizeOrder(raw: any): Order {
 
 /** POST /api/orders */
 export async function createOrder(payload: CheckoutPayload): Promise<Order> {
-  const raw = await apiFetch<any>('/api/orders', {
+  const raw = await apiFetch<OrderWire>('/api/orders', {
     method: 'POST',
     body: JSON.stringify(payload),
   });
@@ -105,7 +151,7 @@ export async function createOrder(payload: CheckoutPayload): Promise<Order> {
 
 /** GET /api/orders */
 export async function getMyOrders(page = 0, size = 10): Promise<PageResponse<Order>> {
-  const raw = await apiFetch<any>(`/api/orders?page=${page}&size=${size}`);
+  const raw = await apiFetch<SpringPageWire<OrderWire>>(`/api/orders?page=${page}&size=${size}`);
   return {
     content: (raw.content || []).map(normalizeOrder),
     totalElements: raw.totalElements ?? 0,
@@ -118,13 +164,13 @@ export async function getMyOrders(page = 0, size = 10): Promise<PageResponse<Ord
 
 /** GET /api/orders/:id */
 export async function getOrder(orderId: number): Promise<Order> {
-  const raw = await apiFetch<any>(`/api/orders/${orderId}`);
+  const raw = await apiFetch<OrderWire>(`/api/orders/${orderId}`);
   return normalizeOrder(raw);
 }
 
 /** POST /api/payments/create */
 export async function createPayment(orderId: number): Promise<PaymentCreateResponse> {
-  const raw = await apiFetch<any>('/api/payments/create', {
+  const raw = await apiFetch<PaymentCreateWire>('/api/payments/create', {
     method: 'POST',
     body: JSON.stringify({ orderId }),
   });

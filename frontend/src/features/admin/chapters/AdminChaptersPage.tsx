@@ -53,7 +53,10 @@ const chapterSchema = z.object({
     .or(z.literal('')),
 });
 
-type ChapterFormValues = z.infer<typeof chapterSchema>;
+/** Raw field values (strings, as typed in the inputs). */
+type ChapterFormInput = z.input<typeof chapterSchema>;
+/** Values after validation/transform (chapterOrder parsed to a number). */
+type ChapterFormValues = z.output<typeof chapterSchema>;
 
 // ---------------------------------------------------------------------------
 // Component
@@ -83,8 +86,8 @@ export default function AdminChaptersPage() {
     reset,
     setError,
     formState: { errors },
-  } = useForm<ChapterFormValues>({
-    resolver: zodResolver(chapterSchema) as any,
+  } = useForm<ChapterFormInput, unknown, ChapterFormValues>({
+    resolver: zodResolver(chapterSchema),
     defaultValues: { name: '', chapterOrder: undefined, description: '' },
   });
 
@@ -136,7 +139,7 @@ export default function AdminChaptersPage() {
   function openEditModal(chapter: ChapterResponse) {
     reset({
       name: chapter.name,
-      chapterOrder: chapter.chapterOrder as unknown as undefined, // cast for string field
+      chapterOrder: String(chapter.chapterOrder),
       description: chapter.description ?? '',
     });
     setFormError(null);

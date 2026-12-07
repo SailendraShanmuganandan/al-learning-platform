@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { NavLink, Link, Outlet, useLocation, useNavigate } from 'react-router-dom';
-import { useAuth } from '../../contexts/AuthContext';
-import { useCart } from '../../contexts/CartContext';
+import { useAuth } from '../../contexts/useAuth';
+import { useCart } from '../../contexts/useCart';
 import { resendVerification } from '../../api/authApi';
 import { STUDENT_NAV_CONFIG } from './studentNav';
 import {

@@ -16,6 +16,7 @@ import {
   Calendar,
   ShoppingBag,
 } from 'lucide-react';
+import { apiErrorMessage } from '../../api/errors';
 
 export default function OrdersPage() {
   const [orders, setOrders] = useState<Order[]>([]);
@@ -35,8 +36,8 @@ export default function OrdersPage() {
       const res = await getMyOrders(pageIndex, 10);
       setOrders(res.content);
       setTotalPages(res.totalPages);
-    } catch (err: any) {
-      setError(err.message || 'Failed to load your orders.');
+    } catch (err: unknown) {
+      setError(apiErrorMessage(err, 'Failed to load your orders.'));
     } finally {
       setLoading(false);
     }

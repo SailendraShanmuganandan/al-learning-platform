@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { useAuth } from '../../../contexts/AuthContext';
+import { useAuth } from '../../../contexts/useAuth';
 import { LEARNING_ROUTES } from '../routes';
 import { Sparkles, ArrowRight, X, AlertCircle } from 'lucide-react';
 

@@ -21,6 +21,7 @@ import {
   Truck,
   ShoppingBag
 } from 'lucide-react';
+import { apiErrorMessage } from '../../api/errors';
 
 export default function OrderDetailPage() {
   const { orderId, id } = useParams<{ orderId?: string; id?: string }>();
@@ -64,18 +65,22 @@ export default function OrderDetailPage() {
     try {
       const data = await getOrder(orderId);
       setOrder(data);
-    } catch (err: any) {
-      setError(err.message || 'Order not found.');
+    } catch (err: unknown) {
+      setError(apiErrorMessage(err, 'Order not found.'));
     } finally {
       setLoading(false);
     }
   }
 
-  // Handle return flow polling (?payment=return)
+  // Handle return flow polling (?payment=return).
+  // Depends on the order id and paid flag only: depending on the whole order
+  // would restart the poll every time a poll result is stored.
+  const pollOrderId = order?.orderId;
+  const isOrderPaid = order?.paymentStatus === 'PAID';
   useEffect(() => {
-    if (paymentQuery !== 'return' || !order) return;
+    if (paymentQuery !== 'return' || pollOrderId === undefined) return;
 
-    if (order.paymentStatus === 'PAID') {
+    if (isOrderPaid) {
       setPollResult('confirmed');
       setIsPolling(false);
       return;
@@ -88,7 +93,7 @@ export default function OrderDetailPage() {
     const pollInterval = setInterval(async () => {
       pollingAttempts.current += 1;
       try {
-        const fresh = await getOrder(order.orderId);
+        const fresh = await getOrder(pollOrderId);
         setOrder(fresh);
 
         if (fresh.paymentStatus === 'PAID') {
@@ -104,7 +109,7 @@ export default function OrderDetailPage() {
           setIsPolling(false);
           clearInterval(pollInterval);
         }
-      } catch (err) {
+      } catch {
         if (pollingAttempts.current >= 15) {
           setPollResult('unconfirmed');
           setIsPolling(false);
@@ -114,7 +119,7 @@ export default function OrderDetailPage() {
     }, 2000);
 
     return () => clearInterval(pollInterval);
-  }, [paymentQuery, order?.orderId]);
+  }, [paymentQuery, pollOrderId, isOrderPaid]);
 
   // Countdown timer for pending order
   useEffect(() => {
@@ -173,8 +178,8 @@ export default function OrderDetailPage() {
 
       document.body.appendChild(form);
       form.submit();
-    } catch (err: any) {
-      setPaymentError(err.message || 'Failed to initiate payment. Please try again.');
+    } catch (err: unknown) {
+      setPaymentError(apiErrorMessage(err, 'Failed to initiate payment. Please try again.'));
       setIsSubmittingPayment(false);
     }
   }

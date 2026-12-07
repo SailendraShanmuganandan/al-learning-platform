@@ -1,8 +1,8 @@
 import { useState, useEffect } from 'react';
 import { Link, useParams, useNavigate } from 'react-router-dom';
 import { PageContainer } from '../../components/layout/PageContainer';
-import { useAuth } from '../../contexts/AuthContext';
-import { useCart } from '../../contexts/CartContext';
+import { useAuth } from '../../contexts/useAuth';
+import { useCart } from '../../contexts/useCart';
 import {
   getPublicProductBySlug,
   type PublicProductDetailResponse,
@@ -24,6 +24,7 @@ import {
   Play,
 } from 'lucide-react';
 import { videoApi } from '../../api/videoApi';
+import { apiErrorMessage, asApiError } from '../../api/errors';
 
 function formatLKR(price: number): string {
   return new Intl.NumberFormat('en-LK', {
@@ -114,18 +115,19 @@ export default function ProductDetailPage() {
     try {
       await addItem(product.id, isVideo ? 1 : quantity);
       setCartSuccess(true);
-    } catch (err: any) {
-      const code = err?.error || err?.code;
+    } catch (err: unknown) {
+      const apiErr = asApiError(err);
+      const code = apiErr.error || apiErr.code;
       if (code === 'OUT_OF_STOCK') {
         setCartError('Sorry, this note is currently out of stock.');
       } else if (code === 'INSUFFICIENT_STOCK') {
-        setCartError(err?.message || 'Requested quantity exceeds available stock.');
+        setCartError(apiErrorMessage(err, 'Requested quantity exceeds available stock.'));
       } else if (code === 'ALREADY_IN_CART') {
         setCartError('This video course is already in your shopping cart.');
       } else if (code === 'VIDEO_ALREADY_OWNED') {
         setCartError('You already own this video course.');
       } else {
-        setCartError(err?.message || 'Failed to add product to cart.');
+        setCartError(apiErrorMessage(err, 'Failed to add product to cart.'));
       }
     } finally {
       setAdding(false);

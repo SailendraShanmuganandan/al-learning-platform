@@ -10,7 +10,7 @@ import {
   type AccountStatus,
 } from '../../../api/adminUserApi';
 import type { PageResponse } from '../../../api/classApi';
-import { useAuth } from '../../../contexts/AuthContext';
+import { useAuth } from '../../../contexts/useAuth';
 import {
   Users,
   Search,

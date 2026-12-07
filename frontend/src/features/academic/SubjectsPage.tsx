@@ -118,7 +118,7 @@ export default function SubjectsPage() {
                     </div>
                     <span className="inline-flex items-center gap-1 rounded-full bg-muted px-2.5 py-0.5 text-[10px] font-medium text-muted-foreground">
                       <Layers size={11} />
-                      <span>{(subject as any).chaptersCount != null ? `${(subject as any).chaptersCount} Chapters` : 'Syllabus'}</span>
+                      <span>{subject.chaptersCount != null ? `${subject.chaptersCount} Chapters` : 'Syllabus'}</span>
                     </span>
                   </div>
 

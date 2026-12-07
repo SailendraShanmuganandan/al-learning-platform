@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useEffectEvent } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import {
   getAdminOrders,
@@ -19,6 +19,7 @@ import {
   Eye,
   AlertCircle
 } from 'lucide-react';
+import { apiErrorMessage } from '../../../api/errors';
 
 export default function AdminOrdersPage() {
   const [searchParams] = useSearchParams();
@@ -40,8 +41,13 @@ export default function AdminOrdersPage() {
   const [totalElements, setTotalElements] = useState(0);
   const pageSize = 15;
 
-  useEffect(() => {
+  // Reload when these filters change. The search box and date inputs apply on
+  // submit, so the effect reads their latest values without depending on them.
+  const reloadForFilters = useEffectEvent(() => {
     loadOrders();
+  });
+  useEffect(() => {
+    reloadForFilters();
   }, [page, paymentStatus, fulfillmentStatus, needsReview]);
 
   async function loadOrders(overrideParams?: Partial<OrderFilterParams>) {
@@ -64,8 +70,8 @@ export default function AdminOrdersPage() {
       setOrders(res.content);
       setTotalPages(res.totalPages);
       setTotalElements(res.totalElements);
-    } catch (err: any) {
-      setError(err.message || 'Failed to load orders.');
+    } catch (err: unknown) {
+      setError(apiErrorMessage(err, 'Failed to load orders.'));
     } finally {
       setLoading(false);
     }

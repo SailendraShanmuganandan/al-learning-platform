@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { useAuth } from '../../contexts/AuthContext';
+import { useAuth } from '../../contexts/useAuth';
 import { getPublicSubjects, type SubjectResponse } from '../../api/subjectApi';
 import { getPublicProducts, type PublicProductSummaryResponse } from '../../api/productApi';
 import { getPublishedAnnouncements, type AnnouncementListItemResponse } from '../../api/communicationApi';
