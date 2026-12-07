@@ -91,7 +91,7 @@ cp .env.example .env
 | `DOMAIN` | **Yes** | `yourdomain.com` (or `localhost`) | Domain served by Caddy. Use `localhost` for local testing with Caddy internal TLS |
 | `ACME_EMAIL` | **Yes** | `admin@yourdomain.com` | Email address used by Caddy for Let's Encrypt / ACME certificates |
 | `SPRING_PROFILES_ACTIVE` | No | `staging` | Activates `application-staging.yml` profile |
-| `APP_PUBLIC_BACKEND_URL` | **Yes** | `https://api.yourdomain.com` | Publicly reachable backend URL used by PayHere webhook callback |
+| `APP_PUBLIC_BACKEND_URL` | **Yes** | `https://yourdomain.com` | Public URL PayHere calls for payment notifications. Must be the **same domain Caddy serves** (`https://${DOMAIN}`); there is no separate `api.` subdomain, because Caddy proxies `/api/*` through nginx to the backend. Webhook path: `/api/payments/webhook` |
 | `APP_PUBLIC_FRONTEND_URL`| **Yes** | `https://yourdomain.com` | Public frontend URL used for email verification links, password resets, and PayHere return redirects |
 | `CORS_ALLOWED_ORIGINS` | No | `https://yourdomain.com` | Comma-separated CORS allowed origins |
 | **Security & JWT** | | | |
@@ -117,9 +117,9 @@ cp .env.example .env
 | `BUNNY_STREAM_TOKEN_EXPIRES_IN_SECONDS` | No | `86400` | Expiration time for signed video playback tokens |
 | **Rate Limiting (Requests/Hour)** | | | |
 | `TRUSTED_PROXY_HOPS` | No | `2` | Trusted reverse-proxy hop count for real client IP. `0` = local dev, no proxy. `1` = nginx only. `2` = `Caddy -> nginx -> backend` (staging default). |
-| `AUTH_LOGIN_RATE_LIMIT_PER_HOUR` | No | `10` | Max failed/attempted logins per IP per hour |
-| `AUTH_REGISTER_RATE_LIMIT_PER_HOUR` | No | `5` | Max registration attempts per IP per hour |
-| `AUTH_FORGOT_PASSWORD_RATE_LIMIT_PER_HOUR`| No | `5` | Max password reset requests per IP per hour |
+| `LOGIN_RATE_LIMIT_PER_HOUR` | No | `15` | Max failed/attempted logins per IP per hour |
+| `REGISTER_RATE_LIMIT_PER_HOUR` | No | `10` | Max registration attempts per IP per hour |
+| `FORGOT_PASSWORD_RATE_LIMIT_PER_HOUR` | No | `5` | Max password reset requests per IP per hour |
 | `CONTACT_RATE_LIMIT_PER_HOUR` | No | `5` | Max contact form submissions per IP per hour |
 | **Storage** | | | |
 | `STORAGE_VIDEO_NOTES_DIR` | No | `/app/uploads/video-notes` | Directory for uploaded PDF note attachments |
@@ -321,7 +321,7 @@ Before directing real students and payment transactions to the platform:
 - [ ] **PayHere Live Credentials**:
   - Change `PAYHERE_MODE` to `live` in `.env`.
   - Replace sandbox Merchant ID and Merchant Secret with production PayHere credentials.
-  - Verify `APP_PUBLIC_BACKEND_URL` matches your public domain so PayHere can deliver webhook notifications (`/api/payments/payhere/notify`).
+  - Verify `APP_PUBLIC_BACKEND_URL` matches your public domain so PayHere can deliver webhook notifications (`/api/payments/webhook`); set it to `https://${DOMAIN}`, not an `api.` subdomain.
 - [ ] **Bunny.net Stream Security**:
   - In Bunny.net dashboard, set **Allowed Referrers** to your domain (e.g. `yourdomain.com`, `*.yourdomain.com`) to prevent embedding videos on unauthorized sites.
 - [ ] **Email Deliverability**:
@@ -410,3 +410,43 @@ The AI global daily cap and the per-user AI limits are counted in the shared dat
 Question-generation jobs don't resume after a restart: a job that was queued or running on an instance that stops is marked `FAILED` by the cleanup job after `GEN_JOB_TIMEOUT_MINUTES` (30), and the admin starts it again.
 
 **Recommended follow-up before scaling out:** move the rate limiters and AI pacing to a shared store. A PostgreSQL table with an atomic upsert would do this without new infrastructure. Enforce the AI daily cap with an atomic counter row, and add a database poller that claims `PENDING` generation jobs so they resume after a restart.
+
+---
+
+## 10. CI/CD (GitHub Actions)
+
+### CI: `.github/workflows/ci.yml`
+Runs on every pull request and on every push to `main`:
+
+| Job | What it checks |
+|-----|----------------|
+| `backend` | `./mvnw -B verify` on Java 21. Tests use in-memory H2, so no database service is needed. Surefire reports are uploaded when it fails. |
+| `frontend` | `npm ci`, `tsc -b`, `npm run build`, `npm run lint` (lint is non-blocking until the existing errors are fixed). |
+| `docker-build` | Both images build (no push). |
+| `compose-smoke` | Starts the full `docker-compose.staging.yml` stack with a throwaway `.env` generated from `.env.example`, then runs `scripts/smoke-test.sh` against `https://localhost`. |
+| `secrets-check` | `scripts/check-secrets.sh`. |
+
+`compose-smoke` copies `.env.example`, so keep that file committed and up to date.
+
+### CD: `.github/workflows/cd.yml`
+- **Trigger:** runs automatically when CI succeeds for a push to `main` (target: `staging`), or manually from **Actions → CD → Run workflow** with `staging` or `production`. A manual run refuses to continue unless CI passed for that commit.
+- **publish-images:** pushes `ghcr.io/<owner>/al-learning-backend` and `ghcr.io/<owner>/al-learning-frontend`, tagged with the commit SHA and `latest`.
+- **deploy:** connects over SSH and, in `DEPLOY_PATH`, runs `scripts/backup-db.sh`, then `git pull --ff-only origin main`, then `docker compose -f docker-compose.staging.yml up --build -d --wait`, then `scripts/smoke-test.sh`. The job fails if the smoke test fails. The backup is skipped only when Postgres isn't running yet (first deploy).
+
+The server still builds images from source. Switching the compose file to pull the GHCR images is a planned follow-up.
+
+### One-time GitHub setup
+1. **Settings → Environments:** create `staging` and `production`. On `production`, add **Required reviewers** so production deploys wait for approval.
+2. Add these **environment secrets** to each environment:
+
+   | Secret | Required | Description |
+   |--------|----------|-------------|
+   | `DEPLOY_HOST` | Yes | Server hostname or IP |
+   | `DEPLOY_USER` | Yes | SSH user that can run `docker` and owns the checkout |
+   | `DEPLOY_SSH_KEY` | Yes | Private SSH key for `DEPLOY_USER` (add the public key to the server's `~/.ssh/authorized_keys`) |
+   | `DEPLOY_PATH` | No | Checkout path on the server (default `/opt/al-learning-platform`) |
+   | `DOMAIN` | Yes* | Public domain for the post-deploy smoke test. *Falls back to `DOMAIN` in the server's `.env`. |
+   | `DEPLOY_SSH_KNOWN_HOSTS` | Recommended | Output of `ssh-keyscan <host>`, to pin the server's host key |
+
+   Until `DEPLOY_HOST`, `DEPLOY_USER` and `DEPLOY_SSH_KEY` are set, the deploy job is skipped with a notice and doesn't fail. Images are still published.
+3. The server needs the repo cloned at `DEPLOY_PATH` with a real `.env`, and the deploy user must be able to `git pull` (a read-only deploy key is enough for a private repo).

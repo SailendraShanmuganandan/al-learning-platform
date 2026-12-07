@@ -1,0 +1,223 @@
+name: CD
+
+# Runs after CI succeeds on a push to main (deploys to staging), or manually
+# via "Run workflow" (choose staging or production).
+#
+# workflow_run is used instead of a plain `push` trigger so images are only
+# published for commits that already passed every CI job, without running CI
+# twice per push.
+#
+# NOTE: docker-compose.staging.yml still builds images from source on the
+# server (`up --build`). The GHCR images published here are not consumed by
+# the deploy yet; switching the compose file to `image: ghcr.io/...` and
+# `docker compose pull` is a follow-up, not part of this workflow.
+#
+# Required secrets (set them per GitHub Environment: Settings > Environments >
+# staging / production > Environment secrets):
+#   DEPLOY_HOST      Server hostname or IP
+#   DEPLOY_USER      SSH user (must be able to run docker)
+#   DEPLOY_SSH_KEY   Private key (PEM/OpenSSH) for DEPLOY_USER
+#   DEPLOY_PATH      Repo checkout on the server (default: /opt/al-learning-platform)
+#   DOMAIN           Public domain for the post-deploy smoke test (e.g. staging.example.com)
+# Optional:
+#   DEPLOY_SSH_KNOWN_HOSTS  Output of `ssh-keyscan <host>`; pins the host key.
+#                           Without it the key is trusted on first use each run.
+# If DEPLOY_HOST, DEPLOY_USER or DEPLOY_SSH_KEY is missing, the deploy job is
+# skipped with a notice instead of failing.
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: Target environment
+        type: choice
+        options: [staging, production]
+        default: staging
+
+permissions:
+  contents: read
+
+env:
+  # Commit to publish/deploy: the CI-tested commit, or the dispatched ref.
+  TARGET_SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
+  TARGET_ENV: ${{ inputs.environment || 'staging' }}
+
+jobs:
+  publish-images:
+    name: Publish images to GHCR
+    # Only CI runs triggered by a push to main that succeeded; or a manual dispatch.
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.event == 'push')
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      packages: write
+      actions: read   # to look up the CI result for manual dispatches
+    steps:
+      - name: Require green CI for manual dispatch
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          conclusion="$(gh run list --repo "$GITHUB_REPOSITORY" --workflow ci.yml \
+            --commit "$TARGET_SHA" --event push --limit 1 \
+            --json conclusion --jq '.[0].conclusion // ""')"
+          if [ "$conclusion" != "success" ]; then
+            echo "::error::CI has not passed for $TARGET_SHA (latest push run conclusion: '${conclusion:-none}'). Refusing to publish/deploy."
+            exit 1
+          fi
+          echo "CI passed for $TARGET_SHA"
+
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ env.TARGET_SHA }}
+
+      - name: Compute image names
+        id: names
+        run: |
+          # GHCR image names must be lowercase.
+          owner="${GITHUB_REPOSITORY_OWNER,,}"
+          echo "backend=ghcr.io/${owner}/al-learning-backend" >> "$GITHUB_OUTPUT"
+          echo "frontend=ghcr.io/${owner}/al-learning-frontend" >> "$GITHUB_OUTPUT"
+
+      - uses: docker/setup-buildx-action@v3
+
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build and push backend
+        uses: docker/build-push-action@v6
+        with:
+          context: ./backend
+          push: true
+          tags: |
+            ${{ steps.names.outputs.backend }}:${{ env.TARGET_SHA }}
+            ${{ steps.names.outputs.backend }}:latest
+          labels: |
+            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+            org.opencontainers.image.revision=${{ env.TARGET_SHA }}
+          cache-from: type=gha,scope=backend
+          cache-to: type=gha,scope=backend,mode=max
+
+      - name: Build and push frontend
+        uses: docker/build-push-action@v6
+        with:
+          context: ./frontend
+          build-args: |
+            VITE_API_BASE_URL=
+          push: true
+          tags: |
+            ${{ steps.names.outputs.frontend }}:${{ env.TARGET_SHA }}
+            ${{ steps.names.outputs.frontend }}:latest
+          labels: |
+            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+            org.opencontainers.image.revision=${{ env.TARGET_SHA }}
+          cache-from: type=gha,scope=frontend
+          cache-to: type=gha,scope=frontend,mode=max
+
+  deploy:
+    name: Deploy (${{ inputs.environment || 'staging' }})
+    needs: publish-images
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    # Configure "Required reviewers" on the production environment in repo
+    # settings so production deploys wait for manual approval.
+    environment: ${{ inputs.environment || 'staging' }}
+    concurrency:
+      group: deploy-${{ inputs.environment || 'staging' }}
+      cancel-in-progress: false
+    steps:
+      - name: Check deploy configuration
+        id: config
+        env:
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+        run: |
+          missing=()
+          [ -n "$DEPLOY_HOST" ]    || missing+=(DEPLOY_HOST)
+          [ -n "$DEPLOY_USER" ]    || missing+=(DEPLOY_USER)
+          [ -n "$DEPLOY_SSH_KEY" ] || missing+=(DEPLOY_SSH_KEY)
+          if [ ${#missing[@]} -gt 0 ]; then
+            echo "::notice title=Deploy skipped::No deploy target configured for '$TARGET_ENV' (missing secrets: ${missing[*]}). Images were published; set these secrets on the '$TARGET_ENV' environment to enable SSH deploys."
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Set up SSH
+        if: steps.config.outputs.enabled == 'true'
+        env:
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          DEPLOY_SSH_KNOWN_HOSTS: ${{ secrets.DEPLOY_SSH_KNOWN_HOSTS }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$DEPLOY_SSH_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          if [ -n "$DEPLOY_SSH_KNOWN_HOSTS" ]; then
+            printf '%s\n' "$DEPLOY_SSH_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          else
+            echo "::warning::DEPLOY_SSH_KNOWN_HOSTS not set; trusting the server's host key on first use."
+            ssh-keyscan -T 15 "$DEPLOY_HOST" > ~/.ssh/known_hosts 2>/dev/null
+          fi
+          chmod 600 ~/.ssh/known_hosts
+
+      - name: Deploy over SSH
+        if: steps.config.outputs.enabled == 'true'
+        env:
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+          DEPLOY_PATH: ${{ secrets.DEPLOY_PATH }}
+          DEPLOY_DOMAIN: ${{ secrets.DOMAIN }}
+        run: |
+          # Values are passed as positional args to `bash -s` and never echoed.
+          ssh -i ~/.ssh/deploy_key -o BatchMode=yes -o ConnectTimeout=20 \
+            "$DEPLOY_USER@$DEPLOY_HOST" \
+            bash -s -- "${DEPLOY_PATH:-/opt/al-learning-platform}" "$DEPLOY_DOMAIN" <<'REMOTE'
+          set -euo pipefail
+          APP_DIR="$1"
+          DOMAIN="${2:-}"
+          COMPOSE="docker compose -f docker-compose.staging.yml"
+
+          cd "$APP_DIR"
+          # Fall back to DOMAIN from the server's .env if the secret is unset.
+          if [ -z "$DOMAIN" ] && [ -f .env ]; then
+            DOMAIN="$(grep -E '^DOMAIN=' .env | tail -1 | cut -d= -f2- | tr -d '"' || true)"
+          fi
+          if [ -z "$DOMAIN" ]; then
+            echo "ERROR: DOMAIN is not set (secret or server .env)" >&2
+            exit 1
+          fi
+
+          echo "=== 1/4 Backup database before deploy ==="
+          if [ -n "$($COMPOSE ps -q postgres 2>/dev/null)" ]; then
+            ./scripts/backup-db.sh
+          else
+            echo "Postgres container not running (first deploy?) - skipping backup."
+          fi
+
+          echo "=== 2/4 Pull latest code ==="
+          git pull --ff-only origin main
+          echo "Deploying commit $(git rev-parse --short HEAD)"
+
+          echo "=== 3/4 Rebuild and restart ==="
+          $COMPOSE up --build -d --wait --wait-timeout 420
+
+          echo "=== 4/4 Smoke test ==="
+          BASE_URL="https://$DOMAIN" ./scripts/smoke-test.sh
+          REMOTE
+
+      - name: Clean up SSH key
+        if: always() && steps.config.outputs.enabled == 'true'
+        run: rm -f ~/.ssh/deploy_key
