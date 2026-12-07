@@ -19,7 +19,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 /**
  * The other tests use H2 with Flyway disabled (the migrations are PostgreSQL
- * SQL). This test runs every Flyway migration (V1..V23) against a real
+ * SQL). This test runs every Flyway migration (V1..V24) against a real
  * PostgreSQL 16 and then boots the application with ddl-auto=validate, so a
  * migration that fails, or that doesn't match the JPA entities, fails the build.
  * Skipped automatically when Docker isn't available.
@@ -53,6 +53,6 @@ class FlywayMigrationsPostgresTest {
         assertThat(Arrays.stream(applied).map(MigrationInfo::getState))
                 .allMatch(s -> s == MigrationState.SUCCESS || s == MigrationState.BASELINE);
         assertThat(flyway.info().pending()).isEmpty();
-        assertThat(flyway.info().current().getVersion().getVersion()).isEqualTo("23");
+        assertThat(flyway.info().current().getVersion().getVersion()).isEqualTo("24");
     }
 }
