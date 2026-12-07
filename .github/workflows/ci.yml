@@ -156,13 +156,13 @@ jobs:
             fi
           }
 
-          JWT_SECRET="$(openssl rand -hex 32)"
+          GENERATED_JWT="$(openssl rand -hex 32)"
           DB_PASS="$(openssl rand -hex 24)"
-          echo "::add-mask::${JWT_SECRET}"
+          echo "::add-mask::${GENERATED_JWT}"
           echo "::add-mask::${DB_PASS}"
 
           set_env SPRING_PROFILES_ACTIVE staging
-          set_env JWT_SECRET "${JWT_SECRET}"
+          set_env JWT_SECRET "${GENERATED_JWT}"
           set_env POSTGRES_PASSWORD "${DB_PASS}"
           set_env DB_PASSWORD "${DB_PASS}"
           set_env DOMAIN localhost
