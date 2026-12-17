@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useParams, Link } from 'react-router-dom';
-import { getMyQuizAttempts } from '../api';
+import { getMyQuizAttempts, getMyQuizAttemptHistory } from '../api';
 import type { MyAttemptsSummaryResponse } from '../types';
 import { LEARNING_ROUTES } from '../routes';
 import { EmptyState } from '../components/EmptyState';
@@ -17,22 +17,29 @@ import {
 } from 'lucide-react';
 
 export default function StudentMyAttemptsPage() {
+  // Reached either as /quizzes/:quizId/my-attempts (one quiz) or as
+  // /my-quizzes from the sidebar (every quiz the student has taken).
   const { quizId } = useParams<{ quizId: string }>();
+  const allQuizzes = quizId === undefined;
   const qId = Number(quizId);
+  const invalidQuizId = !allQuizzes && !(Number.isInteger(qId) && qId > 0);
 
   const [data, setData] = useState<MyAttemptsSummaryResponse | null>(null);
   const [page, setPage] = useState(0);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const [loading, setLoading] = useState(!invalidQuizId);
+  const [error, setError] = useState<string | null>(invalidQuizId ? 'This quiz link is not valid.' : null);
 
   useEffect(() => {
-    if (!qId) return;
+    if (invalidQuizId) return;
     let cancelled = false;
 
     async function load() {
       try {
-        const res = await getMyQuizAttempts(qId, page, 10);
-        if (!cancelled) setData(res);
+        const res = allQuizzes ? await getMyQuizAttemptHistory(page, 10) : await getMyQuizAttempts(qId, page, 10);
+        if (!cancelled) {
+          setData(res);
+          setError(null);
+        }
       } catch (err) {
         if (!cancelled) setError(getErrorMessage(err));
       } finally {
@@ -44,7 +51,7 @@ export default function StudentMyAttemptsPage() {
     return () => {
       cancelled = true;
     };
-  }, [qId, page]);
+  }, [allQuizzes, invalidQuizId, qId, page]);
 
   if (loading) {
     return (
@@ -65,6 +72,7 @@ export default function StudentMyAttemptsPage() {
 
   const attemptsList = data.attempts?.content || [];
   const totalPages = data.attempts?.totalPages || 0;
+  const stats = data.summary;
 
   return (
     <div className="max-w-4xl mx-auto space-y-6">
@@ -80,58 +88,73 @@ export default function StudentMyAttemptsPage() {
           </p>
         </div>
 
-        <Link
-          to={LEARNING_ROUTES.QUIZ_START(qId)}
-          className="px-4 py-2 rounded-xl bg-primary text-primary-foreground text-xs font-bold hover:bg-primary/90 transition shadow-xs flex items-center gap-1.5 self-start sm:self-auto"
-        >
-          <RotateCcw size={13} />
-          <span>Take Quiz Again</span>
-        </Link>
+        {!allQuizzes && (
+          <Link
+            to={LEARNING_ROUTES.QUIZ_START(qId)}
+            className="px-4 py-2 rounded-xl bg-primary text-primary-foreground text-xs font-bold hover:bg-primary/90 transition shadow-xs flex items-center gap-1.5 self-start sm:self-auto"
+          >
+            <RotateCcw size={13} />
+            <span>Take Quiz Again</span>
+          </Link>
+        )}
       </div>
 
       {/* Summary Cards */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
         <div className="p-4 rounded-3xl border border-border bg-card shadow-2xs">
           <span className="text-[11px] font-semibold text-muted-foreground">Total Attempts</span>
-          <p className="text-2xl font-black text-foreground mt-1">{data.attemptCount}</p>
+          <p className="text-2xl font-black text-foreground mt-1">{stats?.attemptCount ?? 0}</p>
         </div>
 
         <div className="p-4 rounded-3xl border border-border bg-card shadow-2xs">
           <span className="text-[11px] font-semibold text-muted-foreground">Best Score</span>
           <p className="text-2xl font-black text-emerald-600 dark:text-emerald-400 mt-1">
-            {data.bestPercentage != null ? `${Math.round(data.bestPercentage)}%` : '—'}
+            {stats?.bestPercentage != null ? `${Math.round(stats.bestPercentage)}%` : '—'}
           </p>
         </div>
 
         <div className="p-4 rounded-3xl border border-border bg-card shadow-2xs">
           <span className="text-[11px] font-semibold text-muted-foreground">Latest Score</span>
           <p className="text-2xl font-black text-primary mt-1">
-            {data.latestPercentage != null ? `${Math.round(data.latestPercentage)}%` : '—'}
+            {stats?.latestPercentage != null ? `${Math.round(stats.latestPercentage)}%` : '—'}
           </p>
         </div>
 
         <div className="p-4 rounded-3xl border border-border bg-card shadow-2xs">
           <span className="text-[11px] font-semibold text-muted-foreground">Average Score</span>
           <p className="text-2xl font-black text-foreground mt-1">
-            {data.averagePercentage != null ? `${Math.round(data.averagePercentage)}%` : '—'}
+            {stats?.averagePercentage != null ? `${Math.round(stats.averagePercentage)}%` : '—'}
           </p>
         </div>
       </div>
 
       {/* History List */}
       {attemptsList.length === 0 ? (
-        <EmptyState
-          icon={Trophy}
-          title="No attempts recorded yet"
-          description="Take this chapter quiz to test your understanding and unlock your performance metrics."
-          actionText="Start Quiz"
-          actionHref={LEARNING_ROUTES.QUIZ_START(qId)}
-        />
+        allQuizzes ? (
+          <EmptyState
+            icon={Trophy}
+            title="No quiz attempts yet"
+            description="Finish a chapter quiz to start building your performance history."
+            actionText="Go to Learning Center"
+            actionHref={LEARNING_ROUTES.OVERVIEW}
+          />
+        ) : (
+          <EmptyState
+            icon={Trophy}
+            title="No attempts recorded yet"
+            description="Take this chapter quiz to test your understanding and unlock your performance metrics."
+            actionText="Start Quiz"
+            actionHref={LEARNING_ROUTES.QUIZ_START(qId)}
+          />
+        )
       ) : (
         <div className="rounded-3xl border border-border bg-card overflow-hidden shadow-xs divide-y divide-border">
           {attemptsList.map(a => {
-            const isCompleted = a.status === 'COMPLETED';
+            const isCompleted = a.completedAt != null;
             const pct = Math.round(a.percentage ?? 0);
+            const chapterLabel = allQuizzes
+              ? [a.subjectName, a.chapterName].filter(Boolean).join(' · ') || 'Chapter quiz'
+              : null;
 
             return (
               <div
@@ -139,12 +162,12 @@ export default function StudentMyAttemptsPage() {
                 className="p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 hover:bg-muted/30 transition"
               >
                 <div className="space-y-1">
+                  {chapterLabel && (
+                    <p className="text-sm font-bold text-foreground">{chapterLabel}</p>
+                  )}
                   <div className="flex items-center gap-2">
-                    <span className="text-xs font-bold text-foreground">
+                    <span className={chapterLabel ? 'text-[11px] font-semibold text-muted-foreground' : 'text-xs font-bold text-foreground'}>
                       Attempt #{a.attemptId}
-                    </span>
-                    <span className="text-[11px] font-semibold text-muted-foreground uppercase">
-                      · {a.language}
                     </span>
                     {!isCompleted && (
                       <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/10 text-amber-700 dark:text-amber-400 border border-amber-500/20">
@@ -156,7 +179,7 @@ export default function StudentMyAttemptsPage() {
                     <Calendar size={12} />
                     <span>{new Date(a.startedAt).toLocaleDateString()}</span>
                     <span>·</span>
-                    <span>{a.questions?.length || 10} questions</span>
+                    <span>{a.totalMarks} questions</span>
                   </div>
                 </div>
 

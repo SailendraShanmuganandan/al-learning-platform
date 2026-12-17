@@ -341,6 +341,62 @@ public class QuizAttemptService {
             );
         }).toList();
 
+        return new MyAttemptsResponse(new PageImpl<>(items, pageable, page.getTotalElements()), summarize(allCompleted));
+    }
+
+    /**
+     * Completed chapter-quiz attempts across every quiz the student has taken,
+     * newest first, with chapter and subject names for display.
+     */
+    @Transactional(readOnly = true)
+    public QuizAttemptHistoryResponse getMyAttemptHistory(Long userId, Pageable pageable) {
+        Page<QuizAttempt> page = quizAttemptRepository.findByUserIdAndAttemptTypeAndCompletedAtIsNotNullOrderByStartedAtDesc(
+                userId, QuizAttemptType.CHAPTER_QUIZ, pageable
+        );
+        List<QuizAttempt> allCompleted = quizAttemptRepository.findByUserIdAndAttemptTypeAndCompletedAtIsNotNullOrderByStartedAtDesc(
+                userId, QuizAttemptType.CHAPTER_QUIZ
+        );
+
+        Set<Long> quizIds = page.getContent().stream()
+                .map(QuizAttempt::getQuizId)
+                .filter(Objects::nonNull)
+                .collect(Collectors.toSet());
+        Map<Long, Long> chapterByQuiz = quizRepository.findAllById(quizIds).stream()
+                .filter(q -> q.getChapterId() != null)
+                .collect(Collectors.toMap(Quiz::getQuizId, Quiz::getChapterId));
+
+        Set<Long> chapterIds = new HashSet<>(chapterByQuiz.values());
+        Map<Long, ChapterValidationService.PublicChapterSummary> chapterSummaries =
+                chapterValidationService.getPublicChapterSummaries(chapterIds).stream()
+                        .collect(Collectors.toMap(ChapterValidationService.PublicChapterSummary::chapterId, s -> s, (a, b) -> a));
+        // Inactive chapters are left out of the public summaries; still show their names.
+        Map<Long, String> chapterNames = chapterIds.isEmpty() ? Map.of() : chapterValidationService.getChapterNames(chapterIds);
+
+        List<QuizAttemptHistoryItemDto> items = page.getContent().stream().map(a -> {
+            int score = a.getScore() != null ? a.getScore() : 0;
+            double pct = a.getTotalMarks() > 0 ? (Math.round((score * 100.0 / a.getTotalMarks()) * 10.0) / 10.0) : 0.0;
+            Long chapterId = chapterByQuiz.get(a.getQuizId());
+            ChapterValidationService.PublicChapterSummary chapter = chapterId != null ? chapterSummaries.get(chapterId) : null;
+            String chapterName = chapter != null ? chapter.name() : (chapterId != null ? chapterNames.get(chapterId) : null);
+            return new QuizAttemptHistoryItemDto(
+                    a.getAttemptId(),
+                    a.getQuizId(),
+                    chapterId,
+                    chapterName,
+                    chapter != null ? chapter.subjectName() : null,
+                    score,
+                    a.getTotalMarks(),
+                    pct,
+                    a.getStartedAt(),
+                    a.getCompletedAt()
+            );
+        }).toList();
+
+        return new QuizAttemptHistoryResponse(new PageImpl<>(items, pageable, page.getTotalElements()), summarize(allCompleted));
+    }
+
+    /** Count, best, latest and average percentage of completed attempts (newest first). */
+    private MyAttemptsSummary summarize(List<QuizAttempt> allCompleted) {
         long count = allCompleted.size();
         Double best = null;
         Double latest = null;
@@ -363,8 +419,7 @@ public class QuizAttemptService {
             latest = newest.getTotalMarks() > 0 ? (Math.round((ns * 100.0 / newest.getTotalMarks()) * 10.0) / 10.0) : 0.0;
         }
 
-        MyAttemptsSummary summary = new MyAttemptsSummary(count, best, latest, avg);
-        return new MyAttemptsResponse(new PageImpl<>(items, pageable, page.getTotalElements()), summary);
+        return new MyAttemptsSummary(count, best, latest, avg);
     }
 
     /**

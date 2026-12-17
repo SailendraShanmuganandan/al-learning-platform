@@ -47,4 +47,15 @@ public interface QuizAttemptRepository extends JpaRepository<QuizAttempt, Long> 
     );
 
     List<QuizAttempt> findByUserIdAndCompletedAtIsNotNullOrderByCompletedAtDesc(Long userId, Pageable pageable);
+
+    Page<QuizAttempt> findByUserIdAndAttemptTypeAndCompletedAtIsNotNullOrderByStartedAtDesc(
+            Long userId,
+            QuizAttemptType attemptType,
+            Pageable pageable
+    );
+
+    List<QuizAttempt> findByUserIdAndAttemptTypeAndCompletedAtIsNotNullOrderByStartedAtDesc(
+            Long userId,
+            QuizAttemptType attemptType
+    );
 }

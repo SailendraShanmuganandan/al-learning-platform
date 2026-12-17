@@ -3,6 +3,7 @@ import { AuthProvider } from './contexts/AuthContext';
 import { CartProvider } from './contexts/CartContext';
 import { ProtectedRoute } from './components/ProtectedRoute';
 import { AdminRoute } from './components/AdminRoute';
+import { RouteErrorBoundary } from './components/RouteErrorBoundary';
 
 // Layout shells
 import AuthLayout from './components/layout/AuthLayout';
@@ -94,126 +95,128 @@ export default function App() {
     <BrowserRouter>
       <AuthProvider>
         <CartProvider>
-          <Routes>
-            {/* Auth routes — no navbar, just logo + card */}
-            <Route element={<AuthLayout />}>
-              <Route path="/login" element={<LoginPage />} />
-              <Route path="/register" element={<RegisterPage />} />
-              <Route path="/verify-email" element={<VerifyEmailPage />} />
-              <Route path="/forgot-password" element={<ForgotPasswordPage />} />
-              <Route path="/reset-password" element={<ResetPasswordPage />} />
-            </Route>
-
-            {/* Public / shared routes — SiteLayout picks the right shell */}
-            <Route element={<SiteLayout />}>
-              <Route path="/" element={<HomePage />} />
-              <Route path="/subjects" element={<SubjectsPage />} />
-              <Route path="/subjects/:id" element={<SubjectDetailPage />} />
-              <Route path="/chapters/:id" element={<ChapterDetailPage />} />
-              <Route path="/products" element={<ProductsPage />} />
-              <Route path="/products/:slug" element={<ProductDetailPage />} />
-              <Route path="/classes" element={<ClassesPage />} />
-              <Route path="/classes/:id" element={<ClassDetailPage />} />
-              <Route path="/announcements" element={<AnnouncementsPage />} />
-              <Route path="/announcements/:id" element={<AnnouncementDetailPage />} />
-              <Route path="/contact" element={<ContactPage />} />
-              <Route path="/about" element={<AboutPage />} />
-              <Route path="/privacy" element={<PrivacyPolicyPage />} />
-              <Route path="/terms" element={<TermsOfServicePage />} />
-              <Route path="/returns" element={<ReturnsPolicyPage />} />
-              <Route path="/delivery" element={<DeliveryPolicyPage />} />
-            </Route>
-
-            {/* Protected student routes */}
-            <Route element={<ProtectedRoute />}>
-              <Route element={<StudentLayout />}>
-                {/* Dashboard */}
-                <Route path="/dashboard" element={<DashboardPage />} />
-
-                {/* Profile & Account */}
-                <Route path="/profile" element={<ProfilePage />} />
-                <Route path="/addresses" element={<AddressesPage />} />
-
-                {/* Shopping */}
-                <Route path="/cart" element={<CartPage />} />
-                <Route path="/checkout" element={<CheckoutPage />} />
-                <Route path="/orders" element={<OrdersPage />} />
-                <Route path="/orders/:orderId" element={<OrderDetailPage />} />
-                <Route path="/orders/:orderId/confirmation" element={<OrderConfirmationPage />} />
-
-                {/* Classes */}
-                <Route path="/my/classes" element={<MyClassesPage />} />
-
-                {/* Videos */}
-                <Route path="/my-videos" element={<MyVideosPage />} />
-                <Route path="/my-videos/:productId" element={<MyVideoPlayerPage />} />
-
-                {/* Learning module — new sidebar URLs */}
-                <Route path="/learning-overview" element={<StudentLearningOverviewPage />} />
-                <Route path="/syllabus-progress" element={<StudentProgressPage />} />
-                <Route path="/my-mistakes" element={<StudentMistakesPage />} />
-                <Route path="/study-session" element={<StudentStudySessionStartPage />} />
-                <Route path="/learning/study/:sessionId" element={<StudentStudySessionDetailPage />} />
-                <Route path="/learning/assessments" element={<StudentAssessmentsHistoryPage />} />
-                <Route path="/overall-quiz" element={<StudentOverallQuizPage />} />
-                <Route path="/diagnostic" element={<StudentDiagnosticPage />} />
-                <Route path="/assessments/:assessmentId" element={<StudentAssessmentPage />} />
-                <Route path="/attempts/:attemptId" element={<StudentQuizAttemptPage />} />
-                <Route path="/my-quizzes" element={<StudentMyAttemptsPage />} />
-                <Route path="/quizzes/:quizId/my-attempts" element={<StudentMyAttemptsPage />} />
-
-                {/* Legacy learning URLs - keep working */}
-                <Route path="/learning" element={<StudentLearningOverviewPage />} />
-                <Route path="/learning/progress" element={<StudentProgressPage />} />
-                <Route path="/learning/mistakes" element={<StudentMistakesPage />} />
-                <Route path="/learning/study" element={<StudentStudySessionStartPage />} />
-                <Route path="/learning/assessments/overall" element={<StudentOverallQuizPage />} />
-                <Route path="/learning/assessments/diagnostic" element={<StudentDiagnosticPage />} />
+          <RouteErrorBoundary>
+            <Routes>
+              {/* Auth routes — no navbar, just logo + card */}
+              <Route element={<AuthLayout />}>
+                <Route path="/login" element={<LoginPage />} />
+                <Route path="/register" element={<RegisterPage />} />
+                <Route path="/verify-email" element={<VerifyEmailPage />} />
+                <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+                <Route path="/reset-password" element={<ResetPasswordPage />} />
               </Route>
-            </Route>
-
-            {/* Quiz start - accessible publicly but rendered in SiteLayout */}
-            <Route element={<SiteLayout />}>
-              <Route path="/quizzes/:quizId" element={<StudentChapterQuizStartPage />} />
-            </Route>
-
-            {/* Admin routes */}
-            <Route element={<AdminRoute />}>
-              <Route element={<AdminLayout />}>
-                <Route path="/admin" index element={<AdminDashboardPage />} />
-                <Route path="/admin/subjects" element={<AdminSubjectsPage />} />
-                <Route path="/admin/subjects/:subjectId/chapters" element={<AdminChaptersPage />} />
-                <Route path="/admin/products" element={<AdminProductsPage />} />
-                <Route path="/admin/orders" element={<AdminOrdersPage />} />
-                <Route path="/admin/orders/:id" element={<AdminOrderDetailPage />} />
-                <Route path="/admin/payments" element={<AdminPaymentsPage />} />
-                <Route path="/admin/classes" element={<AdminClassesPage />} />
-                <Route path="/admin/class-registrations" element={<AdminClassRegistrationsPage />} />
-                <Route path="/admin/announcements" element={<AdminAnnouncementsPage />} />
-                <Route path="/admin/contact-messages" element={<AdminContactMessagesPage />} />
-                <Route path="/admin/quizzes" element={<AdminQuizzesPage />} />
-                <Route path="/admin/question-bank" element={<AdminQuestionBankPage />} />
-                <Route path="/admin/question-bank/new" element={<AdminQuestionFormPage />} />
-                <Route path="/admin/question-bank/:id" element={<AdminQuestionFormPage />} />
-                <Route path="/admin/question-reports" element={<AdminQuestionReportsPage />} />
-                <Route path="/admin/analytics" element={<AdminLearningOverviewPage />} />
-                <Route path="/admin/learning-analytics" element={<AdminLearningOverviewPage />} />
-                <Route path="/admin/learning-analytics/chapters/:chapterId" element={<AdminChapterAnalyticsPage />} />
-                <Route path="/admin/learning-analytics/students/:userId" element={<AdminStudentLearningPage />} />
-                <Route path="/admin/users" element={<AdminUsersPage />} />
-                <Route path="/admin/chapter-topics" element={<AdminChapterTopicsPage />} />
-
-                {/* Admin question review */}
-                <Route path="/admin/question-review" element={<AdminQuestionReviewPage />} />
-                <Route path="/admin/chapter-documents" element={<AdminChapterDocumentsPage />} />
-                <Route path="/admin/ai-generation" element={<AdminAiGenerationPage />} />
-                <Route path="/admin/ai-usage" element={<AdminAiUsagePage />} />
+  
+              {/* Public / shared routes — SiteLayout picks the right shell */}
+              <Route element={<SiteLayout />}>
+                <Route path="/" element={<HomePage />} />
+                <Route path="/subjects" element={<SubjectsPage />} />
+                <Route path="/subjects/:id" element={<SubjectDetailPage />} />
+                <Route path="/chapters/:id" element={<ChapterDetailPage />} />
+                <Route path="/products" element={<ProductsPage />} />
+                <Route path="/products/:slug" element={<ProductDetailPage />} />
+                <Route path="/classes" element={<ClassesPage />} />
+                <Route path="/classes/:id" element={<ClassDetailPage />} />
+                <Route path="/announcements" element={<AnnouncementsPage />} />
+                <Route path="/announcements/:id" element={<AnnouncementDetailPage />} />
+                <Route path="/contact" element={<ContactPage />} />
+                <Route path="/about" element={<AboutPage />} />
+                <Route path="/privacy" element={<PrivacyPolicyPage />} />
+                <Route path="/terms" element={<TermsOfServicePage />} />
+                <Route path="/returns" element={<ReturnsPolicyPage />} />
+                <Route path="/delivery" element={<DeliveryPolicyPage />} />
               </Route>
-            </Route>
-
-            {/* 404 */}
-            <Route path="*" element={<NotFoundPage />} />
-          </Routes>
+  
+              {/* Protected student routes */}
+              <Route element={<ProtectedRoute />}>
+                <Route element={<StudentLayout />}>
+                  {/* Dashboard */}
+                  <Route path="/dashboard" element={<DashboardPage />} />
+  
+                  {/* Profile & Account */}
+                  <Route path="/profile" element={<ProfilePage />} />
+                  <Route path="/addresses" element={<AddressesPage />} />
+  
+                  {/* Shopping */}
+                  <Route path="/cart" element={<CartPage />} />
+                  <Route path="/checkout" element={<CheckoutPage />} />
+                  <Route path="/orders" element={<OrdersPage />} />
+                  <Route path="/orders/:orderId" element={<OrderDetailPage />} />
+                  <Route path="/orders/:orderId/confirmation" element={<OrderConfirmationPage />} />
+  
+                  {/* Classes */}
+                  <Route path="/my/classes" element={<MyClassesPage />} />
+  
+                  {/* Videos */}
+                  <Route path="/my-videos" element={<MyVideosPage />} />
+                  <Route path="/my-videos/:productId" element={<MyVideoPlayerPage />} />
+  
+                  {/* Learning module — new sidebar URLs */}
+                  <Route path="/learning-overview" element={<StudentLearningOverviewPage />} />
+                  <Route path="/syllabus-progress" element={<StudentProgressPage />} />
+                  <Route path="/my-mistakes" element={<StudentMistakesPage />} />
+                  <Route path="/study-session" element={<StudentStudySessionStartPage />} />
+                  <Route path="/learning/study/:sessionId" element={<StudentStudySessionDetailPage />} />
+                  <Route path="/learning/assessments" element={<StudentAssessmentsHistoryPage />} />
+                  <Route path="/overall-quiz" element={<StudentOverallQuizPage />} />
+                  <Route path="/diagnostic" element={<StudentDiagnosticPage />} />
+                  <Route path="/assessments/:assessmentId" element={<StudentAssessmentPage />} />
+                  <Route path="/attempts/:attemptId" element={<StudentQuizAttemptPage />} />
+                  <Route path="/my-quizzes" element={<StudentMyAttemptsPage />} />
+                  <Route path="/quizzes/:quizId/my-attempts" element={<StudentMyAttemptsPage />} />
+  
+                  {/* Legacy learning URLs - keep working */}
+                  <Route path="/learning" element={<StudentLearningOverviewPage />} />
+                  <Route path="/learning/progress" element={<StudentProgressPage />} />
+                  <Route path="/learning/mistakes" element={<StudentMistakesPage />} />
+                  <Route path="/learning/study" element={<StudentStudySessionStartPage />} />
+                  <Route path="/learning/assessments/overall" element={<StudentOverallQuizPage />} />
+                  <Route path="/learning/assessments/diagnostic" element={<StudentDiagnosticPage />} />
+                </Route>
+              </Route>
+  
+              {/* Quiz start - accessible publicly but rendered in SiteLayout */}
+              <Route element={<SiteLayout />}>
+                <Route path="/quizzes/:quizId" element={<StudentChapterQuizStartPage />} />
+              </Route>
+  
+              {/* Admin routes */}
+              <Route element={<AdminRoute />}>
+                <Route element={<AdminLayout />}>
+                  <Route path="/admin" index element={<AdminDashboardPage />} />
+                  <Route path="/admin/subjects" element={<AdminSubjectsPage />} />
+                  <Route path="/admin/subjects/:subjectId/chapters" element={<AdminChaptersPage />} />
+                  <Route path="/admin/products" element={<AdminProductsPage />} />
+                  <Route path="/admin/orders" element={<AdminOrdersPage />} />
+                  <Route path="/admin/orders/:id" element={<AdminOrderDetailPage />} />
+                  <Route path="/admin/payments" element={<AdminPaymentsPage />} />
+                  <Route path="/admin/classes" element={<AdminClassesPage />} />
+                  <Route path="/admin/class-registrations" element={<AdminClassRegistrationsPage />} />
+                  <Route path="/admin/announcements" element={<AdminAnnouncementsPage />} />
+                  <Route path="/admin/contact-messages" element={<AdminContactMessagesPage />} />
+                  <Route path="/admin/quizzes" element={<AdminQuizzesPage />} />
+                  <Route path="/admin/question-bank" element={<AdminQuestionBankPage />} />
+                  <Route path="/admin/question-bank/new" element={<AdminQuestionFormPage />} />
+                  <Route path="/admin/question-bank/:id" element={<AdminQuestionFormPage />} />
+                  <Route path="/admin/question-reports" element={<AdminQuestionReportsPage />} />
+                  <Route path="/admin/analytics" element={<AdminLearningOverviewPage />} />
+                  <Route path="/admin/learning-analytics" element={<AdminLearningOverviewPage />} />
+                  <Route path="/admin/learning-analytics/chapters/:chapterId" element={<AdminChapterAnalyticsPage />} />
+                  <Route path="/admin/learning-analytics/students/:userId" element={<AdminStudentLearningPage />} />
+                  <Route path="/admin/users" element={<AdminUsersPage />} />
+                  <Route path="/admin/chapter-topics" element={<AdminChapterTopicsPage />} />
+  
+                  {/* Admin question review */}
+                  <Route path="/admin/question-review" element={<AdminQuestionReviewPage />} />
+                  <Route path="/admin/chapter-documents" element={<AdminChapterDocumentsPage />} />
+                  <Route path="/admin/ai-generation" element={<AdminAiGenerationPage />} />
+                  <Route path="/admin/ai-usage" element={<AdminAiUsagePage />} />
+                </Route>
+              </Route>
+  
+              {/* 404 */}
+              <Route path="*" element={<NotFoundPage />} />
+            </Routes>
+          </RouteErrorBoundary>
         </CartProvider>
       </AuthProvider>
     </BrowserRouter>

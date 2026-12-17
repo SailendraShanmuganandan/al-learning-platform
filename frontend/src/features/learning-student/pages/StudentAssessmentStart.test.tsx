@@ -87,27 +87,24 @@ describe('StudentDiagnosticPage', () => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
   });
 
-  // Same bug as below: with the real response shape the page throws while
-  // rendering ("Cannot read properties of undefined (reading 'reduce')"), so
-  // not even "Skip for now" is reachable.
-  it.fails('lets a student skip and remembers the choice [bug: page crashes on real response]', async () => {
+  it('lets a student skip and remembers the choice', async () => {
     server.use(http.get('/api/assessments/available-chapters', () => HttpResponse.json(availableChaptersWire)));
     const { user } = renderWithProviders(diagnosticPage, {
       user: makeStudent({ userId: 7 }),
       routes: <Route path="/learning" element={<h1>Learning center</h1>} />,
     });
 
-    await user.click(await screen.findByRole('button', { name: 'Skip for now' }));
+    // The page has a "Skip for now" link in the header and a button in the footer.
+    const [skip] = await screen.findAllByRole('button', { name: 'Skip for now' });
+    await user.click(skip);
 
     expect(await screen.findByRole('heading', { name: 'Learning center' })).toBeInTheDocument();
     expect(localStorage.getItem('al_onboarding_skipped_7')).toBe('true');
   });
 
-  // BUG (found while testing): the backend returns
-  // List<SubjectAvailableChaptersDto> ([{ subjectId, subjectName, chapters: [...] }]),
-  // but the page reads `res.chapters` from a single object. With real data the
-  // chapter list never loads and the diagnostic can't be started.
-  it.fails('loads the real available-chapters response and starts a diagnostic [bug: response shape]', async () => {
+  // Regression: the backend returns List<SubjectAvailableChaptersDto>; the API
+  // client must flatten it or the page crashes while rendering.
+  it('loads the real available-chapters response and starts a diagnostic', async () => {
     let body: unknown;
     server.use(
       http.get('/api/assessments/available-chapters', () => HttpResponse.json(availableChaptersWire)),

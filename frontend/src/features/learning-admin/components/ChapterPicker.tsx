@@ -142,8 +142,17 @@ export function ChapterPicker({
           onChange={e => handleSubjectChange(e.target.value)}
           className="rounded-xl border border-border bg-card px-3 py-1.5 text-xs font-medium text-foreground shadow-xs focus:outline-hidden focus:ring-2 focus:ring-primary/40 disabled:opacity-50"
         >
+          {/*
+            Every state needs an option with value "": with value="" and no
+            matching option the browser shows the first subject as if chosen,
+            and picking it fires no change event.
+          */}
           {allowAllSubjects && <option value="">All Subjects</option>}
-          {!allowAllSubjects && subjects.length === 0 && !loadingSubjects && <option value="">No subjects available</option>}
+          {!allowAllSubjects && (
+            <option value="" disabled>
+              {loadingSubjects ? 'Loading subjects…' : subjects.length === 0 ? 'No subjects available' : 'Select subject'}
+            </option>
+          )}
           {subjects.map(s => (
             <option key={s.subjectId} value={s.subjectId}>
               {s.name} {s.status === 'INACTIVE' ? '(Inactive)' : ''}
@@ -165,8 +174,17 @@ export function ChapterPicker({
           className="rounded-xl border border-border bg-card px-3 py-1.5 text-xs font-medium text-foreground shadow-xs focus:outline-hidden focus:ring-2 focus:ring-primary/40 disabled:opacity-50 min-w-[180px]"
         >
           {allowAllChapters && <option value="">{currentSubjectId ? 'All Chapters' : 'Select subject first'}</option>}
-          {!allowAllChapters && !currentSubjectId && <option value="">Select subject first</option>}
-          {!allowAllChapters && currentSubjectId && chapters.length === 0 && !loadingChapters && <option value="">No chapters available</option>}
+          {!allowAllChapters && (
+            <option value="" disabled>
+              {!currentSubjectId
+                ? 'Select subject first'
+                : loadingChapters
+                  ? 'Loading chapters…'
+                  : chapters.length === 0
+                    ? 'No chapters available'
+                    : 'Select chapter'}
+            </option>
+          )}
           {chapters.map(c => (
             <option key={c.chapterId} value={c.chapterId}>
               {c.name} {c.status === 'INACTIVE' ? '(Inactive)' : ''}

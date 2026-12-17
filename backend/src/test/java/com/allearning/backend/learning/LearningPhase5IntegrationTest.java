@@ -403,6 +403,17 @@ public class LearningPhase5IntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.summary.attemptCount").value(1))
                 .andExpect(jsonPath("$.summary.latestPercentage").value(50.0));
+
+        // cross-quiz history lists the same attempt with its chapter
+        mvc.perform(get("/api/me/quiz-attempts")
+                        .header("Authorization", auth(verifiedStudentToken)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.summary.attemptCount").value(1))
+                .andExpect(jsonPath("$.attempts.totalElements").value(1))
+                .andExpect(jsonPath("$.attempts.content[0].quizId").value(quiz.getQuizId()))
+                .andExpect(jsonPath("$.attempts.content[0].chapterId").value(quiz.getChapterId()))
+                .andExpect(jsonPath("$.attempts.content[0].chapterName").isNotEmpty())
+                .andExpect(jsonPath("$.attempts.content[0].percentage").value(50.0));
     }
 
     // --- Section B & G: Email Verification Policy for Assessments ---
