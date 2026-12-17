@@ -116,12 +116,32 @@ export interface PagedResponse<T> {
   number: number;
 }
 
-export interface MyAttemptsSummaryResponse {
+/** A completed chapter-quiz attempt as listed in attempt history. */
+export interface AttemptHistoryItem {
+  attemptId: number;
+  score: number;
+  totalMarks: number;
+  percentage: number;
+  startedAt: string;
+  completedAt: string | null;
+  /** Only in the cross-quiz history (GET /api/me/quiz-attempts). */
+  quizId?: number | null;
+  chapterId?: number | null;
+  chapterName?: string | null;
+  subjectName?: string | null;
+}
+
+export interface MyAttemptsStats {
   attemptCount: number;
   bestPercentage: number | null;
   latestPercentage: number | null;
   averagePercentage: number | null;
-  attempts: PagedResponse<QuizAttemptResponse>;
+}
+
+/** Response of GET /api/quizzes/{id}/my-attempts and GET /api/me/quiz-attempts. */
+export interface MyAttemptsSummaryResponse {
+  attempts: PagedResponse<AttemptHistoryItem>;
+  summary: MyAttemptsStats;
 }
 
 export interface MistakeSummaryResponse {

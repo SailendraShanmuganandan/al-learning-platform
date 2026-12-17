@@ -79,6 +79,12 @@ export async function getMyQuizAttempts(
   return apiFetch<MyAttemptsSummaryResponse>(`/api/quizzes/${quizId}/my-attempts${qs}`);
 }
 
+/** Completed chapter-quiz attempts across all quizzes. */
+export async function getMyQuizAttemptHistory(page = 0, size = 10): Promise<MyAttemptsSummaryResponse> {
+  const qs = toQueryString({ page, size });
+  return apiFetch<MyAttemptsSummaryResponse>(`/api/me/quiz-attempts${qs}`);
+}
+
 // ---------------------------------------------------------------------------
 // Mistakes
 // ---------------------------------------------------------------------------
@@ -173,8 +179,25 @@ export async function getAssessmentOnboardingStatus(): Promise<AssessmentOnboard
   return apiFetch<AssessmentOnboardingStatusResponse>('/api/me/diagnostic-assessments/onboarding-status');
 }
 
+/** Wire shape of GET /api/assessments/available-chapters (List<SubjectAvailableChaptersDto>). */
+interface SubjectAvailableChaptersWire {
+  subjectId: number;
+  subjectName: string;
+  chapters: { chapterId: number; name: string; chapterOrder: number | null; eligibleCount: number }[] | null;
+}
+
 export async function getAvailableDiagnosticChapters(): Promise<AssessmentAvailableChaptersResponse> {
-  return apiFetch<AssessmentAvailableChaptersResponse>('/api/assessments/available-chapters');
+  const subjects = await apiFetch<SubjectAvailableChaptersWire[] | null>('/api/assessments/available-chapters');
+  const chapters = (Array.isArray(subjects) ? subjects : []).flatMap(subject =>
+    (subject.chapters ?? []).map(ch => ({
+      chapterId: ch.chapterId,
+      chapterName: ch.name,
+      subjectId: subject.subjectId,
+      subjectName: subject.subjectName,
+      eligibleQuestionsCount: ch.eligibleCount,
+    }))
+  );
+  return { chapters };
 }
 
 export async function createDiagnosticAssessment(

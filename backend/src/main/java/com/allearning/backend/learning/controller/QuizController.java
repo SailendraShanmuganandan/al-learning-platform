@@ -61,6 +61,15 @@ public class QuizController {
         return ResponseEntity.ok(quizAttemptService.getMyAttempts(userId, quizId, pageable));
     }
 
+    @GetMapping("/me/quiz-attempts")
+    public ResponseEntity<QuizAttemptHistoryResponse> getMyAttemptHistory(
+            @PageableDefault(size = 10) @SortDefault(sort = "startedAt", direction = Sort.Direction.DESC) Pageable pageable,
+            Authentication authentication
+    ) {
+        Long userId = extractUserId(authentication);
+        return ResponseEntity.ok(quizAttemptService.getMyAttemptHistory(userId, pageable));
+    }
+
     private Long extractUserId(Authentication authentication) {
         if (authentication == null || !authentication.isAuthenticated()) {
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Authentication required");
